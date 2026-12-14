@@ -256,12 +256,25 @@
 
                 <p>
                     <strong>Details:</strong>
-                    {{ activity.details or "No additional details" }}
+
+                    {% if activity.action == "scan_location" and "Latitude:" in activity.details %}
+                    {% set coords = activity.details.split("Latitude: ")[1].split(" |")[0] %}
+                    {% set lat = coords.split(", Longitude: ")[0] %}
+                    {% set lon = coords.split(", Longitude: ")[1] %}
+                    <a href="https://www.google.com/maps?q={{ lat }},{{ lon }}" target="_blank"
+                        rel="noopener noreferrer">
+                         Open Location in Google Maps
+                    </a>
+                    {% else %}
+                    {{ activity.details }}
+                    {% endif %}
+
                 </p>
 
                 <p>
                     <strong>Time:</strong>
-                    {{ (activity.created_at + timedelta(hours=5, minutes=30)).strftime("%d-%m-%Y %I:%M %p") if activity.created_at else "Unavailable" }}
+                    {{ (activity.created_at + timedelta(hours=5, minutes=30)).strftime("%d-%m-%Y %I:%M %p") if
+                    activity.created_at else "Unavailable" }}
                 </p>
             </article>
             {% endfor %}
