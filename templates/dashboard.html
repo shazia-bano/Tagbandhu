@@ -261,7 +261,7 @@
 
                 <p>
                     <strong>Time:</strong>
-                    {{ activity.created_at.strftime("%d-%m-%Y %I:%M %p") if activity.created_at else "Unavailable" }}
+                    {{ activity.created_at.replace(tzinfo=none).replace(tzinfo=timezone.utc).astimezone(ist).strftime("%d-%m-%Y %I:%M %p") if activity.created_at else "Unavailable" }}
                 </p>
             </article>
             {% endfor %}

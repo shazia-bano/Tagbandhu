@@ -19,6 +19,8 @@ import requests
 from flask_migrate import upgrade
 import secrets
 from urllib.parse import urlsplit
+from datetime import timezone
+from zoneinfo import ZoneInfo
 from werkzeug.security import generate_password_hash, check_password_hash
 import time
 import qrcode
