@@ -1580,7 +1580,6 @@ def generate_inventory_tags():
         "elderly",
         "child",
         "luggage",
-        "everyday",
         "qr-keychain",
     }
 
