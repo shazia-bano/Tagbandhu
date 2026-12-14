@@ -1,60 +1,395 @@
- 
 {% extends "base.html" %}
 
 {% block title %}My Account | Tagbandhu{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width:700px; margin:35px auto; padding:20px;">
-    <h1>My Account</h1>
-    <p>Save your details once to make future purchases easier.</p>
 
-    <form method="POST" style="display:grid; gap:12px;">
-        <label for="name">Full Name</label>
-        <input id="name" name="name" value="{{ user.name or '' }}"
-               maxlength="100" autocomplete="name" required>
+<style>
+.account-page {
+    --account-text: var(--text-color, #183247);
+    --account-muted: #718096;
+    --account-border: #e2e8f0;
+    --account-surface: var(--card-bg, #ffffff);
+    --account-input: var(--input-bg, #ffffff);
+    --account-accent: #087f8c;
+    max-width: 1050px;
+    margin: 40px auto 60px;
+    padding: 0 22px;
+    color: var(--account-text);
+}
 
-        <label for="email">Email Address</label>
-        <input id="email" type="email" value="{{ user.email }}"
-               readonly style="background:#f3f4f6;">
+.account-banner {
+    position: relative;
+    overflow: hidden;
+    padding: 32px;
+    border-radius: 22px;
+    background: linear-gradient(120deg, #102a43, #087f8c);
+    color: white;
+    margin-bottom: 25px;
+}
 
-        <label for="phone">Mobile Number</label>
-        <input id="phone" name="phone" type="tel"
-               value="{{ user.phone or '' }}" maxlength="10"
-               pattern="[0-9]{10}" inputmode="numeric"
-               autocomplete="tel" required>
+.account-banner::after {
+    content: "";
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    border: 35px solid #ffffff12;
+    border-radius: 50%;
+    right: -55px;
+    top: -85px;
+}
 
-        <hr>
+.account-kicker {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #b9f3ef;
+    margin-bottom: 10px;
+}
 
-        <h3>Default Delivery Address</h3>
+.account-banner h1 {
+    margin: 0 0 10px;
+    font-size: clamp(27px, 4vw, 36px);
+    color: white;
+}
 
-        <label for="shipping_address">Address</label>
-        <textarea id="shipping_address" name="shipping_address"
-                  maxlength="500" autocomplete="street-address"
-                  required>{{ user.shipping_address or '' }}</textarea>
+.account-banner p {
+    margin: 0;
+    line-height: 1.7;
+    color: #e2f4f5;
+    max-width: 500px;
+}
 
-        <label for="shipping_city">City</label>
-        <input id="shipping_city" name="shipping_city"
-               value="{{ user.shipping_city or '' }}"
-               maxlength="100" autocomplete="address-level2" required>
+.account-card {
+    background: var(--account-surface);
+    border: 1px solid var(--account-border);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 8px 28px #102a430b;
+}
 
-        <label for="shipping_state">State</label>
-        <input id="shipping_state" name="shipping_state"
-               value="{{ user.shipping_state or '' }}"
-               maxlength="100" autocomplete="address-level1" required>
+.account-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 23px;
+}
 
-        <label for="shipping_pincode">PIN Code</label>
-        <input id="shipping_pincode" name="shipping_pincode"
-               value="{{ user.shipping_pincode or '' }}"
-               maxlength="6" pattern="[0-9]{6}"
-               inputmode="numeric" autocomplete="postal-code" required>
+.account-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #e5f6f5;
+    color: #087f8c;
+    font-size: 22px;
+}
 
-        <button type="submit" class="product-button">
-            Save My Details
-        </button>
-    </form>
+.account-section-heading h2 {
+    margin: 0 0 5px;
+    font-size: 19px;
+    color: var(--account-text);
+}
 
-    <p style="margin-top:20px;">
-        <a href="{{ url_for('products') }}">Back to Products</a>
-    </p>
+.account-section-heading p {
+    margin: 0;
+    color: var(--account-muted);
+    font-size: 13px;
+}
+
+.account-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.account-field {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.account-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.account-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--account-text);
+}
+
+.account-field input,
+.account-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--account-border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    font: inherit;
+    font-size: 15px;
+    color: var(--account-text);
+    background: var(--account-input);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.account-field input {
+    min-height: 47px;
+}
+
+.account-field textarea {
+    min-height: 105px;
+    resize: vertical;
+}
+
+.account-field input:focus,
+.account-field textarea:focus {
+    border-color: #087f8c;
+    box-shadow: 0 0 0 3px #087f8c1a;
+}
+
+.account-field input[readonly] {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+.account-help {
+    font-size: 12px;
+    color: var(--account-muted);
+    line-height: 1.5;
+}
+
+.account-divider {
+    border: 0;
+    border-top: 1px solid var(--account-border);
+    margin: 28px 0;
+}
+
+.account-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+}
+
+.account-save {
+    border: none;
+    border-radius: 11px;
+    padding: 14px 24px;
+    background: #102a43;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, transform .2s;
+}
+
+.account-save:hover {
+    background: #087f8c;
+    transform: translateY(-1px);
+}
+
+.account-back {
+    color: var(--account-accent);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.account-back:hover {
+    text-decoration: underline;
+}
+
+.account-private-note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 22px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #eaf7f6;
+    color: #245b61;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .account-page {
+        margin: 22px auto 35px;
+        padding: 0 14px;
+    }
+
+    .account-banner {
+        padding: 25px 21px;
+        border-radius: 17px;
+    }
+
+    .account-card {
+        padding: 21px 16px;
+        border-radius: 16px;
+    }
+
+    .account-grid {
+        grid-template-columns: 1fr;
+        gap: 17px;
+    }
+
+    .account-field.full-width {
+        grid-column: auto;
+    }
+
+    .account-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .account-save {
+        width: 100%;
+    }
+
+    .account-back {
+        text-align: center;
+        padding: 8px;
+    }
+}
+
+html[data-theme="dark"] .account-card {
+    --account-surface: #172b3b;
+    --account-text: #edf4f8;
+    --account-muted: #b3c2ce;
+    --account-border: #344858;
+    --account-input: #102333;
+}
+
+html[data-theme="dark"] .account-field input[readonly] {
+    background: #233849;
+    color: #b3c2ce;
+}
+
+html[data-theme="dark"] .account-private-note {
+    background: #173b40;
+    color: #c3f0eb;
+}
+</style>
+
+<div class="account-page">
+
+    <section class="account-banner">
+        <span class="account-kicker">Your personal space</span>
+        <h1>My Account</h1>
+        <p>Keep your details up to date and make your next Tagbandhu purchase quicker and easier.</p>
+    </section>
+
+    <section class="account-card">
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="account-section-heading">
+                <div class="account-icon">♙</div>
+                <div>
+                    <h2>Personal Information</h2>
+                    <p>Your basic account details</p>
+                </div>
+            </div>
+
+            <div class="account-grid">
+
+                <div class="account-field full-width">
+                    <label for="name">Full Name</label>
+                    <input id="name" name="name" type="text"
+                           value="{{ user.name or '' }}"
+                           maxlength="100" autocomplete="name" required>
+                </div>
+
+                <div class="account-field full-width">
+                    <label for="email">Email Address</label>
+                    <input id="email" type="email"
+                           value="{{ user.email }}" readonly>
+                    <span class="account-help">Your registered email address.</span>
+                </div>
+
+                <div class="account-field full-width">
+                    <label for="phone">Mobile Number</label>
+                    <input id="phone" name="phone" type="tel"
+                           value="{{ user.phone or '' }}"
+                           maxlength="10" pattern="[0-9]{10}"
+                           inputmode="numeric" autocomplete="tel" required>
+                    <span class="account-help">Enter your 10-digit mobile number.</span>
+                </div>
+
+            </div>
+
+            <hr class="account-divider">
+
+            <div class="account-section-heading">
+                <div class="account-icon">⌖</div>
+                <div>
+                    <h2>Default Delivery Address</h2>
+                    <p>Save your address for future orders</p>
+                </div>
+            </div>
+
+            <div class="account-grid">
+
+                <div class="account-field full-width">
+                    <label for="shipping_address">House No., Street, Area</label>
+                    <textarea id="shipping_address" name="shipping_address"
+                              maxlength="500" autocomplete="street-address"
+                              placeholder="Enter your complete delivery address"
+                              required>{{ user.shipping_address or '' }}</textarea>
+                </div>
+
+                <div class="account-field">
+                    <label for="shipping_city">City</label>
+                    <input id="shipping_city" name="shipping_city"
+                           value="{{ user.shipping_city or '' }}"
+                           maxlength="100" autocomplete="address-level2"
+                           placeholder="Your city" required>
+                </div>
+
+                <div class="account-field">
+                    <label for="shipping_state">State</label>
+                    <input id="shipping_state" name="shipping_state"
+                           value="{{ user.shipping_state or '' }}"
+                           maxlength="100" autocomplete="address-level1"
+                           placeholder="Your state" required>
+                </div>
+
+                <div class="account-field">
+                    <label for="shipping_pincode">PIN Code</label>
+                    <input id="shipping_pincode" name="shipping_pincode"
+                           value="{{ user.shipping_pincode or '' }}"
+                           maxlength="6" pattern="[0-9]{6}"
+                           inputmode="numeric" autocomplete="postal-code"
+                           placeholder="6-digit PIN code" required>
+                </div>
+
+            </div>
+
+            <div class="account-private-note">
+                <span>ⓘ</span>
+                <span>Your saved details will help pre-fill checkout next time. Check your address before placing an order.</span>
+            </div>
+
+            <div class="account-actions">
+                <a class="account-back" href="{{ url_for('products') }}">← Back to Products</a>
+                <button class="account-save" type="submit">Save My Details →</button>
+            </div>
+
+        </form>
+
+    </section>
 </div>
+
 {% endblock %}
