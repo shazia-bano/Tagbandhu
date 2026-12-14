@@ -1576,7 +1576,13 @@ def generate_inventory_tags():
     except (ValueError, TypeError):
         abort(400, description="Quantity must be a number.")
 
-    allowed_types = {"elderly", "child", "luggage", "everyday"}
+    allowed_types = {
+        "elderly",
+        "child",
+        "luggage",
+        "everyday",
+        "qr-keychain",
+    }
 
     if tag_type not in allowed_types:
         abort(400, description="Invalid tag type.")
