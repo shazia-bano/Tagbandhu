@@ -933,38 +933,54 @@ def create_payment_order():
         # Save updated checkout details to the logged-in user's profile
     user = None
 
-    if "user_id" in session:
-        user = db.session.get(User, session["user_id"])
-
-        if user:
-            user.name = customer_name
-            user.phone = customer_phone
-            user.shipping_address = shipping_address
-            user.shipping_city = shipping_city
-            user.shipping_state = shipping_state
-            user.shipping_pincode = shipping_pincode
     order_id = "TB" + secrets.token_hex(10).upper()
 
-    new_order = TagOrder(
-        order_id=order_id,
-        user_id=session.get("user_id"),
-        product_code=product_code,
-        product_name=products[product_code],
-        amount=99.00,
-        currency="INR",
-        status="PENDING",
-        customer_name=customer_name,
-        customer_email=customer_email,
-        customer_phone=customer_phone,
-        shipping_address=shipping_address,
-        shipping_city=shipping_city,
-        shipping_state=shipping_state,
-        shipping_pincode=shipping_pincode,
-    )
+    tag_type = {
+        "child-wristband": "child",
+        "elderly-wristband": "elderly",
+        "luggage-tag": "luggage",
+        "qr-keychain": "qr-keychain",
+    }.get(product_code)
+
+    tag = None
 
     try:
-        db.session.add(new_order)
-        db.session.commit()
+        if tag_type:
+            tag = (
+                Tag.query
+                .filter_by(
+                    tag_type=tag_type,
+                    is_active=False,
+                    owner_id=None,
+                )
+                .order_by(Tag.id.asc())
+                .with_for_update()
+                .first()
+            )
+
+            if not tag:
+                return jsonify({
+                    "success": False,
+                    "message": "This product is currently out of stock.",
+                }), 400
+
+        new_order = TagOrder(
+            order_id=order_id,
+            user_id=session.get("user_id"),
+            product_code=product_code,
+            product_name=products[product_code],
+            amount=99.00,
+            currency="INR",
+            status="PENDING",
+            tag_id=tag.id if tag else None,
+            customer_name=customer_name,
+            customer_email=customer_email,
+            customer_phone=customer_phone,
+            shipping_address=shipping_address,
+            shipping_city=shipping_city,
+            shipping_state=shipping_state,
+            shipping_pincode=shipping_pincode,
+        )
 
         customer_details = CustomerDetails(
             customer_id="tb_" + secrets.token_hex(8),
@@ -975,7 +991,8 @@ def create_payment_order():
 
         order_meta = OrderMeta(
             return_url=(
-                request.host_url.rstrip("/") + "/payment-return?order_id={order_id}"
+                request.host_url.rstrip("/")
+                + "/payment-return?order_id={order_id}"
             )
         )
 
@@ -989,26 +1006,33 @@ def create_payment_order():
         )
 
         cashfree = get_cashfree_client()
-
         response = cashfree.PGCreateOrder(cashfree_request, None, None)
-
         payment_data = response.data
 
         new_order.payment_session_id = payment_data.payment_session_id
         new_order.cf_order_id = str(payment_data.cf_order_id)
 
+        db.session.add(new_order)
+
+        if tag:
+            tag.owner_id = session.get("user_id")
+            tag.is_active = True
+
         db.session.commit()
 
-        return (
-            jsonify(
-                {
-                    "success": True,
-                    "order_id": order_id,
-                    "payment_session_id": payment_data.payment_session_id,
-                }
-            ),
-            200,
-        )
+        return jsonify({
+            "success": True,
+            "order_id": order_id,
+            "payment_session_id": payment_data.payment_session_id,
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Order creation failed.")
+        return jsonify({
+            "success": False,
+            "message": "Unable to create order. Please try again.",
+        }), 500
 
     except Exception:
         db.session.rollback()
