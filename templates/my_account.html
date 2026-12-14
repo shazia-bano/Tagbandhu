@@ -1,0 +1,60 @@
+ 
+{% extends "base.html" %}
+
+{% block title %}My Account | Tagbandhu{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:700px; margin:35px auto; padding:20px;">
+    <h1>My Account</h1>
+    <p>Save your details once to make future purchases easier.</p>
+
+    <form method="POST" style="display:grid; gap:12px;">
+        <label for="name">Full Name</label>
+        <input id="name" name="name" value="{{ user.name or '' }}"
+               maxlength="100" autocomplete="name" required>
+
+        <label for="email">Email Address</label>
+        <input id="email" type="email" value="{{ user.email }}"
+               readonly style="background:#f3f4f6;">
+
+        <label for="phone">Mobile Number</label>
+        <input id="phone" name="phone" type="tel"
+               value="{{ user.phone or '' }}" maxlength="10"
+               pattern="[0-9]{10}" inputmode="numeric"
+               autocomplete="tel" required>
+
+        <hr>
+
+        <h3>Default Delivery Address</h3>
+
+        <label for="shipping_address">Address</label>
+        <textarea id="shipping_address" name="shipping_address"
+                  maxlength="500" autocomplete="street-address"
+                  required>{{ user.shipping_address or '' }}</textarea>
+
+        <label for="shipping_city">City</label>
+        <input id="shipping_city" name="shipping_city"
+               value="{{ user.shipping_city or '' }}"
+               maxlength="100" autocomplete="address-level2" required>
+
+        <label for="shipping_state">State</label>
+        <input id="shipping_state" name="shipping_state"
+               value="{{ user.shipping_state or '' }}"
+               maxlength="100" autocomplete="address-level1" required>
+
+        <label for="shipping_pincode">PIN Code</label>
+        <input id="shipping_pincode" name="shipping_pincode"
+               value="{{ user.shipping_pincode or '' }}"
+               maxlength="6" pattern="[0-9]{6}"
+               inputmode="numeric" autocomplete="postal-code" required>
+
+        <button type="submit" class="product-button">
+            Save My Details
+        </button>
+    </form>
+
+    <p style="margin-top:20px;">
+        <a href="{{ url_for('products') }}">Back to Products</a>
+    </p>
+</div>
+{% endblock %}

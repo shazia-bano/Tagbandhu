@@ -805,16 +805,67 @@ def api_profile():
         200,
     )
 
-
 @app.route("/")
 def home():
     return render_template("home.html")
 
-
 @app.route("/products")
 def products():
-    return render_template("products.html")
+    user = None
 
+    if "user_id" in session:
+        user = db.session.get(User, session["user_id"])
+
+    return render_template("products.html", user=user)
+
+@app.route("/my-account", methods=["GET", "POST"])
+def my_account():
+    if "user_id" not in session:
+        return redirect(url_for("login", next="/my-account"))
+
+    user = db.session.get(User, session["user_id"])
+
+    if user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        address = request.form.get("shipping_address", "").strip()
+        city = request.form.get("shipping_city", "").strip()
+        state = request.form.get("shipping_state", "").strip()
+        pincode = request.form.get("shipping_pincode", "").strip()
+
+        if (
+            len(name) < 3 or len(name) > 100
+            or not phone.isdigit() or len(phone) != 10
+            or not address or len(address) > 500
+            or not city or len(city) > 100
+            or not state or len(state) > 100
+            or not pincode.isdigit() or len(pincode) != 6
+        ):
+            flash("Please enter valid details. Mobile must be 10 digits and PIN code 6 digits.")
+            return redirect(url_for("my_account"))
+
+        user.name = name
+        user.phone = phone
+        user.shipping_address = address
+        user.shipping_city = city
+        user.shipping_state = state
+        user.shipping_pincode = pincode
+
+        try:
+            db.session.commit()
+            flash("Your profile and delivery address have been saved.")
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("Unable to save account profile.")
+            flash("Could not save your profile. Please try again.")
+
+        return redirect(url_for("my_account"))
+
+    return render_template("my_account.html", user=user)
 
 @app.route("/create-payment-order", methods=["POST"])
 def create_payment_order():

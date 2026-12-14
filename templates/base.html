@@ -17,14 +17,12 @@
             }
         })();
     </script>
-
 </head>
 
 <body>
 
     <header class="navbar">
         <a href="/" class="logo">Tag<span>bandhu</span></a>
-
 
         <nav>
             <a href="{{ url_for('home') }}">Home</a>
@@ -33,6 +31,7 @@
             {% if session.get('user_id') %}
             <a href="{{ url_for('dashboard') }}">Dashboard</a>
             <a href="{{ url_for('my_orders') }}">My Orders</a>
+            <a href="{{ url_for('my_account') }}">My Account</a>
 
             <a href="{{ url_for('logout') }}"
                 onclick="event.preventDefault(); document.getElementById('navbar-logout-form').submit();">
@@ -48,7 +47,6 @@
             <a href="{{ url_for('register') }}" class="nav-button">Get Started</a>
             {% endif %}
         </nav>
-
     </header>
 
     <main>
@@ -118,8 +116,8 @@
             });
         }
     </script>
+
     <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 
 </body>
-
 </html>
