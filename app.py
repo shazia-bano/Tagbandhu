@@ -118,6 +118,10 @@ class User(db.Model):
     email_otp_expires_at = db.Column(db.DateTime, nullable=True)
     email_otp_attempts = db.Column(db.Integer, default=0, nullable=False)
     email_otp_last_sent_at = db.Column(db.DateTime, nullable=True)
+    shipping_address = db.Column(db.Text, nullable=True)
+    shipping_city = db.Column(db.String(100), nullable=True)
+    shipping_state = db.Column(db.String(100), nullable=True)
+    shipping_pincode = db.Column(db.String(10), nullable=True)
 
 
 class Tag(db.Model):
@@ -900,7 +904,7 @@ def create_payment_order():
         cashfree_request = CreateOrderRequest(
             order_id=order_id,
             order_amount=99.00,
-            order_currency="INR",
+            order_currency="INR", 
             customer_details=customer_details,
             order_meta=order_meta,
             order_note="Tagbandhu product purchase",
@@ -2211,6 +2215,33 @@ def logout():
 with app.app_context():
     db.create_all()
 
+from sqlalchemy import inspect, text
+
+with app.app_context():
+    db.create_all()
+
+    inspector = inspect(db.engine)
+    user_columns = {
+        column["name"]
+        for column in inspector.get_columns("user")
+    }
+
+    new_columns = {
+        "shipping_address": "TEXT",
+        "shipping_city": "VARCHAR(100)",
+        "shipping_state": "VARCHAR(100)",
+        "shipping_pincode": "VARCHAR(10)",
+    }
+
+    with db.engine.begin() as connection:
+        for column_name, column_type in new_columns.items():
+            if column_name not in user_columns:
+                connection.execute(
+                    text(
+                        f'ALTER TABLE "user" ADD COLUMN '
+                        f'"{column_name}" {column_type}'
+                    )
+                )
 
 @app.route("/verify-email-preview")
 def verify_email_preview():
