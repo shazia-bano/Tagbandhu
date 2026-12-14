@@ -231,7 +231,47 @@
 
     <hr>
 
+    <hr>
 
+    <section class="my-tags-section" id="scan-history">
+        <h2>QR Scan History</h2>
+        <p>QR scans of your tags, including scans where no message was sent.</p>
+
+        {% if scan_history %}
+        <div class="dashboard-grid">
+            {% for activity in scan_history %}
+            <article class="dashboard-card">
+                <h3>
+                    {% if activity.action == "scanned" %}
+                    QR Scanned
+                    {% else %}
+                    Location Shared
+                    {% endif %}
+                </h3>
+
+                <p>
+                    <strong>Tag ID:</strong>
+                    {{ activity.tag.tag_code[:8] }}
+                </p>
+
+                <p>
+                    <strong>Details:</strong>
+                    {{ activity.details or "No additional details" }}
+                </p>
+
+                <p>
+                    <strong>Time:</strong>
+                    {{ activity.created_at.strftime("%d-%m-%Y %I:%M %p") if activity.created_at else "Unavailable" }}
+                </p>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="dashboard-card">
+            <p>No QR scans recorded yet.</p>
+        </div>
+        {% endif %}
+    </section>
     <div class="my-tags-section received-messages-section" id="received-messages">
 
         <h2>Received Messages</h2>

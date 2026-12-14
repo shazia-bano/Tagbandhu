@@ -75,6 +75,8 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 
 db = SQLAlchemy(app)
+
+
 def get_cashfree_client():
     client_id = os.environ.get("CASHFREE_CLIENT_ID")
     client_secret = os.environ.get("CASHFREE_CLIENT_SECRET")
@@ -94,8 +96,9 @@ def get_cashfree_client():
     return Cashfree(
         XEnvironment=cashfree_environment,
         XClientId=client_id,
-        XClientSecret=client_secret
+        XClientSecret=client_secret,
     )
+
 
 migrate = Migrate(app, db)
 
@@ -173,11 +176,7 @@ class TagActivity(db.Model):
 
 class TagOrder(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(
-    db.Integer,
-    db.ForeignKey("user.id"),
-    nullable=True
-   )
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
     order_id = db.Column(db.String(45), unique=True, nullable=False)
     product_code = db.Column(db.String(50), nullable=False)
     product_name = db.Column(db.String(100), nullable=False)
@@ -201,10 +200,11 @@ class TagOrder(db.Model):
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
-        nullable=False
+        nullable=False,
     )
 
     paid_at = db.Column(db.DateTime(timezone=True))
+
 
 def login_required(view):
     @wraps(view)
@@ -240,28 +240,26 @@ def api_register():
     consent = data.get("consent", False)
 
     if not name or not phone or not email or not isinstance(password, str):
-        return jsonify({
-            "success": False,
-            "message": "All fields are required."
-        }), 400
+        return jsonify({"success": False, "message": "All fields are required."}), 400
 
     if not re.fullmatch(r"[A-Za-z]+(?:[ '-][A-Za-z]+)*", name):
-        return jsonify({
-            "success": False,
-            "message": "Please enter a valid name."
-        }), 400
+        return jsonify({"success": False, "message": "Please enter a valid name."}), 400
 
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return jsonify({
-            "success": False,
-            "message": "Please enter a valid email address."
-        }), 400
+        return (
+            jsonify(
+                {"success": False, "message": "Please enter a valid email address."}
+            ),
+            400,
+        )
 
     if len(password) < 8 or len(password) > 128:
-        return jsonify({
-            "success": False,
-            "message": "Password must be 8 to 128 characters."
-        }), 400
+        return (
+            jsonify(
+                {"success": False, "message": "Password must be 8 to 128 characters."}
+            ),
+            400,
+        )
 
     if not (
         re.search(r"[A-Z]", password)
@@ -269,32 +267,45 @@ def api_register():
         and re.search(r"\d", password)
         and re.search(r"[^A-Za-z0-9]", password)
     ):
-        return jsonify({
-            "success": False,
-            "message": (
-                "Password must contain uppercase, lowercase, "
-                "a number and a special character."
-            )
-        }), 400
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": (
+                        "Password must contain uppercase, lowercase, "
+                        "a number and a special character."
+                    ),
+                }
+            ),
+            400,
+        )
 
     if consent is not True:
-        return jsonify({
-            "success": False,
-            "message": "Please accept the Terms and Privacy Policy."
-        }), 400
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Please accept the Terms and Privacy Policy.",
+                }
+            ),
+            400,
+        )
 
-    existing_user = db.session.scalar(
-        db.select(User).filter_by(email=email)
-    )
+    existing_user = db.session.scalar(db.select(User).filter_by(email=email))
 
     if existing_user:
-        return jsonify({
-            "success": False,
-            "message": (
-                "An account with this email already exists. "
-                "If it is unverified, request a new OTP."
-            )
-        }), 409
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": (
+                        "An account with this email already exists. "
+                        "If it is unverified, request a new OTP."
+                    ),
+                }
+            ),
+            409,
+        )
 
     otp = str(secrets.randbelow(900000) + 100000)
     now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -328,18 +339,25 @@ def api_register():
         mail.send(msg)
         db.session.commit()
 
-        return jsonify({
-            "success": True,
-            "message": "Registration successful. Check your email for the OTP."
-        }), 201
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": "Registration successful. Check your email for the OTP.",
+                }
+            ),
+            201,
+        )
 
     except Exception:
         db.session.rollback()
         app.logger.exception("Android registration failed.")
-        return jsonify({
-            "success": False,
-            "message": "Registration failed. Please try again."
-        }), 500
+        return (
+            jsonify(
+                {"success": False, "message": "Registration failed. Please try again."}
+            ),
+            500,
+        )
 
 
 # Android email OTP verification API
@@ -352,58 +370,66 @@ def api_verify_email():
     otp = str(data.get("otp", "")).strip()
 
     if not email or not re.fullmatch(r"\d{6}", otp):
-        return jsonify({
-            "success": False,
-            "message": "Enter a valid email and 6-digit OTP."
-        }), 400
+        return (
+            jsonify(
+                {"success": False, "message": "Enter a valid email and 6-digit OTP."}
+            ),
+            400,
+        )
 
-    user = db.session.scalar(
-        db.select(User).filter_by(email=email)
-    )
+    user = db.session.scalar(db.select(User).filter_by(email=email))
 
     if not user:
-        return jsonify({
-            "success": False,
-            "message": "Account not found. Please register first."
-        }), 404
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Account not found. Please register first.",
+                }
+            ),
+            404,
+        )
 
     if user.email_verified:
-        return jsonify({
-            "success": True,
-            "message": "Email is already verified."
-        }), 200
+        return jsonify({"success": True, "message": "Email is already verified."}), 200
 
-    if (
-        not user.email_otp_hash
-        or not user.email_otp_expires_at
-    ):
-        return jsonify({
-            "success": False,
-            "message": "OTP unavailable. Please request a new OTP."
-        }), 400
+    if not user.email_otp_hash or not user.email_otp_expires_at:
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "OTP unavailable. Please request a new OTP.",
+                }
+            ),
+            400,
+        )
 
     if user.email_otp_attempts >= 5:
-        return jsonify({
-            "success": False,
-            "message": "Too many attempts. Please request a new OTP."
-        }), 429
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Too many attempts. Please request a new OTP.",
+                }
+            ),
+            429,
+        )
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
 
     if now >= user.email_otp_expires_at:
-        return jsonify({
-            "success": False,
-            "message": "OTP expired. Please request a new OTP."
-        }), 400
+        return (
+            jsonify(
+                {"success": False, "message": "OTP expired. Please request a new OTP."}
+            ),
+            400,
+        )
 
     if not check_password_hash(user.email_otp_hash, otp):
         user.email_otp_attempts += 1
         db.session.commit()
 
-        return jsonify({
-            "success": False,
-            "message": "Incorrect OTP."
-        }), 400
+        return jsonify({"success": False, "message": "Incorrect OTP."}), 400
 
     user.email_verified = True
     user.email_otp_hash = None
@@ -416,15 +442,22 @@ def api_verify_email():
         db.session.rollback()
         app.logger.exception("Android email verification failed.")
 
-        return jsonify({
-            "success": False,
-            "message": "Verification failed. Please try again."
-        }), 500
+        return (
+            jsonify(
+                {"success": False, "message": "Verification failed. Please try again."}
+            ),
+            500,
+        )
 
-    return jsonify({
-        "success": True,
-        "message": "Email verified successfully. You can now log in."
-    }), 200
+    return (
+        jsonify(
+            {
+                "success": True,
+                "message": "Email verified successfully. You can now log in.",
+            }
+        ),
+        200,
+    )
 
 
 # Android resend OTP API
@@ -435,35 +468,40 @@ def api_resend_verification():
     email = str(data.get("email", "")).strip().lower()
 
     if not email:
-        return jsonify({
-            "success": False,
-            "message": "Email is required."
-        }), 400
+        return jsonify({"success": False, "message": "Email is required."}), 400
 
-    user = db.session.scalar(
-        db.select(User).filter_by(email=email)
-    )
+    user = db.session.scalar(db.select(User).filter_by(email=email))
 
     if not user:
-        return jsonify({
-            "success": False,
-            "message": "Account not found. Please register first."
-        }), 404
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Account not found. Please register first.",
+                }
+            ),
+            404,
+        )
 
     if user.email_verified:
-        return jsonify({
-            "success": False,
-            "message": "This email is already verified."
-        }), 400
+        return (
+            jsonify({"success": False, "message": "This email is already verified."}),
+            400,
+        )
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     last_sent = user.email_otp_last_sent_at
 
     if last_sent and (now - last_sent).total_seconds() < 60:
-        return jsonify({
-            "success": False,
-            "message": "Please wait 60 seconds before requesting another OTP."
-        }), 429
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Please wait 60 seconds before requesting another OTP.",
+                }
+            ),
+            429,
+        )
 
     otp = str(secrets.randbelow(900000) + 100000)
 
@@ -488,19 +526,24 @@ def api_resend_verification():
 
         db.session.commit()
 
-        return jsonify({
-            "success": True,
-            "message": "A new verification code has been sent."
-        }), 200
+        return (
+            jsonify(
+                {"success": True, "message": "A new verification code has been sent."}
+            ),
+            200,
+        )
 
     except Exception:
         db.session.rollback()
         app.logger.exception("Android OTP resend failed.")
 
-        return jsonify({
-            "success": False,
-            "message": "Could not send OTP. Please try again."
-        }), 500
+        return (
+            jsonify(
+                {"success": False, "message": "Could not send OTP. Please try again."}
+            ),
+            500,
+        )
+
 
 @app.route("/test-email")
 @login_required
@@ -591,14 +634,19 @@ def api_login():
 
     if not user or not check_password_hash(user.password_hash, password):
         return jsonify({"success": False, "message": "Invalid email or password."}), 401
-    
+
     if not user.email_verified:
-        return jsonify({
-            "success": False,
-            "message": "Please verify your email before logging in.",
-            "email_verification_required": True,
-        }), 403
-    
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Please verify your email before logging in.",
+                    "email_verification_required": True,
+                }
+            ),
+            403,
+        )
+
     if not user.is_active:
         return jsonify({"success": False, "message": "Your account is inactive."}), 403
 
@@ -618,6 +666,7 @@ def api_login():
         }
     )
 
+
 @app.route("/my-orders")
 def my_orders():
     if "user_id" not in session:
@@ -632,6 +681,7 @@ def my_orders():
     ).all()
 
     return render_template("my_orders.html", orders=orders)
+
 
 @app.route("/api/my-tags", methods=["GET"])
 def api_my_tags():
@@ -688,7 +738,8 @@ def api_my_tags():
             ],
         }
     )
-    
+
+
 @app.route("/api/profile", methods=["GET", "PUT"])
 @csrf.exempt
 def api_profile():
@@ -728,17 +779,25 @@ def api_profile():
             db.session.commit()
         except Exception:
             db.session.rollback()
-            return jsonify({"success": False, "message": "Could not update profile"}), 500
+            return (
+                jsonify({"success": False, "message": "Could not update profile"}),
+                500,
+            )
 
-    return jsonify({
-        "success": True,
-        "user": {
-            "id": user.id,
-            "name": user.name or "",
-            "email": user.email or "",
-            "phone": user.phone or ""
-        }
-    }), 200
+    return (
+        jsonify(
+            {
+                "success": True,
+                "user": {
+                    "id": user.id,
+                    "name": user.name or "",
+                    "email": user.email or "",
+                    "phone": user.phone or "",
+                },
+            }
+        ),
+        200,
+    )
 
 
 @app.route("/")
@@ -775,15 +834,17 @@ def create_payment_order():
     shipping_state = data.get("shipping_state", "").strip()
     shipping_pincode = data.get("shipping_pincode", "").strip()
 
-    if not all([
-        customer_name,
-        customer_email,
-        customer_phone,
-        shipping_address,
-        shipping_city,
-        shipping_state,
-        shipping_pincode
-    ]):
+    if not all(
+        [
+            customer_name,
+            customer_email,
+            customer_phone,
+            shipping_address,
+            shipping_city,
+            shipping_state,
+            shipping_pincode,
+        ]
+    ):
         return jsonify({"error": "Please complete all customer details."}), 400
 
     if len(customer_name) < 3 or len(customer_name) > 100:
@@ -814,7 +875,7 @@ def create_payment_order():
         shipping_address=shipping_address,
         shipping_city=shipping_city,
         shipping_state=shipping_state,
-        shipping_pincode=shipping_pincode
+        shipping_pincode=shipping_pincode,
     )
 
     try:
@@ -825,13 +886,12 @@ def create_payment_order():
             customer_id="tb_" + secrets.token_hex(8),
             customer_name=customer_name,
             customer_email=customer_email,
-            customer_phone=customer_phone
+            customer_phone=customer_phone,
         )
 
         order_meta = OrderMeta(
             return_url=(
-                request.host_url.rstrip("/")
-                + "/payment-return?order_id={order_id}"
+                request.host_url.rstrip("/") + "/payment-return?order_id={order_id}"
             )
         )
 
@@ -841,16 +901,12 @@ def create_payment_order():
             order_currency="INR",
             customer_details=customer_details,
             order_meta=order_meta,
-            order_note="Tagbandhu product purchase"
+            order_note="Tagbandhu product purchase",
         )
 
         cashfree = get_cashfree_client()
 
-        response = cashfree.PGCreateOrder(
-            cashfree_request,
-            None,
-            None
-        )
+        response = cashfree.PGCreateOrder(cashfree_request, None, None)
 
         payment_data = response.data
 
@@ -859,11 +915,16 @@ def create_payment_order():
 
         db.session.commit()
 
-        return jsonify({
-            "success": True,
-            "order_id": order_id,
-            "payment_session_id": payment_data.payment_session_id
-        }), 200
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "order_id": order_id,
+                    "payment_session_id": payment_data.payment_session_id,
+                }
+            ),
+            200,
+        )
 
     except Exception:
         db.session.rollback()
@@ -878,9 +939,11 @@ def create_payment_order():
 
         app.logger.exception("Cashfree order creation failed.")
 
-        return jsonify({
-            "error": "Unable to create payment order. Please try again."
-        }), 500
+        return (
+            jsonify({"error": "Unable to create payment order. Please try again."}),
+            500,
+        )
+
 
 @app.route("/payment-return", methods=["GET"])
 def payment_return():
@@ -890,9 +953,7 @@ def payment_return():
         flash("Payment order ID is missing.")
         return redirect(url_for("products"))
 
-    order = db.session.scalar(
-        db.select(TagOrder).filter_by(order_id=order_id)
-    )
+    order = db.session.scalar(db.select(TagOrder).filter_by(order_id=order_id))
 
     if order is None:
         flash("Order not found.")
@@ -901,11 +962,7 @@ def payment_return():
     try:
         cashfree = get_cashfree_client()
 
-        response = cashfree.PGFetchOrder(
-            order_id,
-            None,
-            None
-        )
+        response = cashfree.PGFetchOrder(order_id, None, None)
 
         cashfree_order = response.data
 
@@ -915,10 +972,7 @@ def payment_return():
             or round(float(cashfree_order.order_amount), 2)
             != round(float(order.amount), 2)
         ):
-            app.logger.error(
-                "Cashfree order verification mismatch: %s",
-                order_id
-            )
+            app.logger.error("Cashfree order verification mismatch: %s", order_id)
             flash("Unable to verify payment details.")
             return redirect(url_for("products"))
 
@@ -930,11 +984,7 @@ def payment_return():
 
             flash("Payment successful! Your order has been confirmed.")
 
-        elif cashfree_order.order_status in (
-            "EXPIRED",
-            "TERMINATED",
-            "CANCELLED"
-        ):
+        elif cashfree_order.order_status in ("EXPIRED", "TERMINATED", "CANCELLED"):
             if order.status != "PAID":
                 order.status = "FAILED"
                 db.session.commit()
@@ -956,6 +1006,7 @@ def payment_return():
         return redirect(url_for("my_orders"))
     return redirect(url_for("login", next="/my-orders"))
 
+
 @app.route("/scan/<tag_code>")
 def scan_tag(tag_code):
     tag = db.session.scalar(db.select(Tag).filter_by(tag_code=tag_code))
@@ -963,7 +1014,41 @@ def scan_tag(tag_code):
     if not tag or not tag.is_active:
         return render_template("scan.html", tag=None), 404
 
+    activity = TagActivity(tag_id=tag.id, action="scanned", details="QR code scanned")
+    db.session.add(activity)
+    db.session.commit()
+
     return render_template("scan.html", tag=tag)
+
+
+@app.route("/scan/<tag_code>/location", methods=["POST"])
+def record_scan_location(tag_code):
+    tag = db.session.scalar(db.select(Tag).filter_by(tag_code=tag_code))
+
+    if not tag or not tag.is_active:
+        return {"error": "Tag not available"}, 404
+
+    data = request.get_json(silent=True) or {}
+
+    try:
+        latitude = float(data["latitude"])
+        longitude = float(data["longitude"])
+
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        return {"error": "Invalid coordinates"}, 400
+
+    activity = TagActivity(
+        tag_id=tag.id,
+        action="scan_location",
+        details=f"Latitude: {latitude}, Longitude: {longitude}",
+    )
+
+    db.session.add(activity)
+    db.session.commit()
+
+    return {"success": True}, 200
 
 
 @app.route("/tag-qr/<tag_code>")
@@ -1181,20 +1266,12 @@ def admin_inventory():
     )
 
 
-
 @app.route("/admin/orders")
 @admin_required
 def admin_orders():
-    orders = TagOrder.query.order_by(
-        TagOrder.created_at.desc()
-    ).all()
+    orders = TagOrder.query.order_by(TagOrder.created_at.desc()).all()
 
-    return render_template(
-        "admin_orders.html",
-        orders=orders,
-        timedelta=timedelta
-    )
-
+    return render_template("admin_orders.html", orders=orders, timedelta=timedelta)
 
 
 @app.route("/admin/check-tags")
@@ -1210,11 +1287,12 @@ def admin_check_tags():
                 "id": tag.id,
                 "tag_code": tag.tag_code,
                 "owner_id": tag.owner_id,
-                "is_active": tag.is_active
+                "is_active": tag.is_active,
             }
             for tag in tags
-        ]
+        ],
     }
+
 
 @app.route("/admin/activity-history")
 @admin_required
@@ -1500,7 +1578,6 @@ def print_inventory_tags():
     )
 
 
-
 def get_email_typo_suggestion(email):
     """Suggest corrections for common email domain typos."""
     parts = email.strip().lower().rsplit("@", 1)
@@ -1561,6 +1638,7 @@ def get_email_typo_suggestion(email):
         return f"{local_part}@{suggested_domain}"
 
     return None
+
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -1655,9 +1733,7 @@ def register():
             return render_template("register.html")
 
         # Check existing account
-        existing_user = db.session.scalar(
-            db.select(User).filter_by(email=email)
-        )
+        existing_user = db.session.scalar(db.select(User).filter_by(email=email))
 
         if existing_user:
             if not existing_user.email_verified:
@@ -1666,9 +1742,7 @@ def register():
                     "Please verify it or request a new code.",
                     "error",
                 )
-                return redirect(
-                    url_for("verify_email", email=email)
-                )
+                return redirect(url_for("verify_email", email=email))
 
             flash(
                 "An account with this email already exists.",
@@ -1719,11 +1793,11 @@ def register():
                 timeout=10,
             )
             if not response.ok:
-              app.logger.error(
-                "Resend API rejected email. Status: %s, Response: %s",
-                response.status_code,
-                response.text,
-             )
+                app.logger.error(
+                    "Resend API rejected email. Status: %s, Response: %s",
+                    response.status_code,
+                    response.text,
+                )
             response.raise_for_status()
 
             # Save account only after the email API accepts the request
@@ -1732,9 +1806,7 @@ def register():
 
         except Exception:
             db.session.rollback()
-            app.logger.exception(
-                "Registration or verification email sending failed."
-            )
+            app.logger.exception("Registration or verification email sending failed.")
             flash(
                 "We could not complete registration or send your "
                 "verification email. Please try again.",
@@ -1763,9 +1835,7 @@ def verify_email():
 
     next_url = next_candidate if is_safe_redirect_target(next_candidate) else ""
 
-    user = db.session.scalar(
-        db.select(User).filter_by(email=email)
-    )
+    user = db.session.scalar(db.select(User).filter_by(email=email))
 
     if not user:
         flash("Account not found. Please register again.", "error")
@@ -1773,7 +1843,9 @@ def verify_email():
 
     if user.email_verified:
         flash("Your email is already verified. Please log in.", "success")
-        return redirect(url_for("login", next=next_url) if next_url else url_for("login"))
+        return redirect(
+            url_for("login", next=next_url) if next_url else url_for("login")
+        )
 
     if request.method == "POST":
         now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -1786,11 +1858,10 @@ def verify_email():
             flash("Too many attempts. Please request a new verification code.", "error")
             return render_template("verify_email.html", email=email, next_url=next_url)
 
-        if (
-            not user.email_otp_expires_at
-            or now > user.email_otp_expires_at
-        ):
-            flash("Your verification code has expired. Please request a new one.", "error")
+        if not user.email_otp_expires_at or now > user.email_otp_expires_at:
+            flash(
+                "Your verification code has expired. Please request a new one.", "error"
+            )
             return render_template("verify_email.html", email=email, next_url=next_url)
 
         user.email_otp_attempts += 1
@@ -1807,9 +1878,12 @@ def verify_email():
         db.session.commit()
 
         flash("Email verified successfully! You can now log in.", "success")
-        return redirect(url_for("login", next=next_url) if next_url else url_for("login"))
+        return redirect(
+            url_for("login", next=next_url) if next_url else url_for("login")
+        )
 
     return render_template("verify_email.html", email=email, next_url=next_url)
+
 
 @app.route("/resend-verification", methods=["POST"])
 def resend_verification():
@@ -1822,9 +1896,7 @@ def resend_verification():
         else url_for("verify_email", email=email)
     )
 
-    user = db.session.scalar(
-        db.select(User).filter_by(email=email)
-    )
+    user = db.session.scalar(db.select(User).filter_by(email=email))
 
     if not user:
         flash("Account not found. Please register again.", "error")
@@ -1832,7 +1904,9 @@ def resend_verification():
 
     if user.email_verified:
         flash("Your email is already verified. Please log in.", "success")
-        return redirect(url_for("login", next=next_url) if next_url else url_for("login"))
+        return redirect(
+            url_for("login", next=next_url) if next_url else url_for("login")
+        )
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -1877,16 +1951,13 @@ def resend_verification():
     flash("A new verification code has been sent to your email.", "success")
     return redirect(verify_url)
 
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     next_candidate = request.args.get("next", "")
     if request.method == "POST":
         next_candidate = request.form.get("next", next_candidate)
-    next_url = (
-        next_candidate
-        if is_safe_redirect_target(next_candidate)
-        else ""
-    )
+    next_url = next_candidate if is_safe_redirect_target(next_candidate) else ""
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -1894,7 +1965,6 @@ def login():
 
         user = db.session.scalar(db.select(User).filter_by(email=email))
 
-        
         if user and check_password_hash(user.password_hash, password):
 
             # Require email verification before login
@@ -1913,7 +1983,9 @@ def login():
             # Prevent deactivated users from logging in
             if not user.is_active:
                 flash("Your account has been deactivated. Please contact support.")
-                login_url = url_for("login", next=next_url) if next_url else url_for("login")
+                login_url = (
+                    url_for("login", next=next_url) if next_url else url_for("login")
+                )
                 return redirect(login_url)
 
             session.clear()
@@ -1922,7 +1994,7 @@ def login():
             session["user_email"] = user.email
 
             if next_url and is_safe_redirect_target(next_url):
-              return redirect(next_url)
+                return redirect(next_url)
 
             return redirect(url_for("dashboard"))
 
@@ -1969,12 +2041,22 @@ def dashboard():
 
     total_tags = len(user_tags)
     active_tags = sum(1 for tag in user_tags if tag.is_active)
-
+    scan_history = db.session.scalars(
+        db.select(TagActivity)
+        .join(Tag)
+        .filter(
+            Tag.owner_id == session["user_id"],
+            TagActivity.action.in_(["scanned", "scan_location"]),
+        )
+        .order_by(TagActivity.id.desc())
+        .limit(100)
+    ).all()
     return render_template(
         "dashboard.html",
         name=session.get("user_name"),
         tags=user_tags,
         received_messages=received_messages,
+        scan_history=scan_history,
         unread_count=unread_count,
         total_tags=total_tags,
         active_tags=active_tags,
@@ -2124,13 +2206,13 @@ def logout():
 with app.app_context():
     db.create_all()
 
+
 @app.route("/verify-email-preview")
 def verify_email_preview():
     return render_template(
-        "verify_email.html",
-        email="preview@example.com",
-        preview=True
+        "verify_email.html", email="preview@example.com", preview=True
     )
+
 
 if __name__ == "__main__":
     app.run(
@@ -2138,6 +2220,3 @@ if __name__ == "__main__":
         port=5000,
         debug=os.environ.get("FLASK_DEBUG", "true").lower() == "true",
     )
-
-
-
