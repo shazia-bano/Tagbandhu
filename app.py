@@ -190,6 +190,8 @@ class TagOrder(db.Model):
     amount = db.Column(db.Numeric(10, 2), nullable=False)
     currency = db.Column(db.String(3), default="INR", nullable=False)
     status = db.Column(db.String(20), default="PENDING", nullable=False)
+    delivery_status = db.Column(db.String(30), default="ORDER_PLACED", nullable=False)
+    delivery_status = db.Column(db.String(30), default="ORDER_PLACED", nullable=False)
 
     payment_session_id = db.Column(db.String(1000))
     cf_order_id = db.Column(db.String(50))
@@ -805,9 +807,11 @@ def api_profile():
         200,
     )
 
+
 @app.route("/")
 def home():
     return render_template("home.html")
+
 
 @app.route("/products")
 def products():
@@ -817,6 +821,7 @@ def products():
         user = db.session.get(User, session["user_id"])
 
     return render_template("products.html", user=user)
+
 
 @app.route("/my-account", methods=["GET", "POST"])
 def my_account():
@@ -838,14 +843,22 @@ def my_account():
         pincode = request.form.get("shipping_pincode", "").strip()
 
         if (
-            len(name) < 3 or len(name) > 100
-            or not phone.isdigit() or len(phone) != 10
-            or not address or len(address) > 500
-            or not city or len(city) > 100
-            or not state or len(state) > 100
-            or not pincode.isdigit() or len(pincode) != 6
+            len(name) < 3
+            or len(name) > 100
+            or not phone.isdigit()
+            or len(phone) != 10
+            or not address
+            or len(address) > 500
+            or not city
+            or len(city) > 100
+            or not state
+            or len(state) > 100
+            or not pincode.isdigit()
+            or len(pincode) != 6
         ):
-            flash("Please enter valid details. Mobile must be 10 digits and PIN code 6 digits.")
+            flash(
+                "Please enter valid details. Mobile must be 10 digits and PIN code 6 digits."
+            )
             return redirect(url_for("my_account"))
 
         user.name = name
@@ -866,6 +879,7 @@ def my_account():
         return redirect(url_for("my_account"))
 
     return render_template("my_account.html", user=user)
+
 
 @app.route("/create-payment-order", methods=["POST"])
 def create_payment_order():
@@ -967,7 +981,7 @@ def create_payment_order():
         cashfree_request = CreateOrderRequest(
             order_id=order_id,
             order_amount=99.00,
-            order_currency="INR", 
+            order_currency="INR",
             customer_details=customer_details,
             order_meta=order_meta,
             order_note="Tagbandhu product purchase",
@@ -1310,22 +1324,30 @@ Tagbandhu
     flash("Your message has been sent to the item owner.")
     return redirect(url_for("scan_tag", tag_code=tag_code))
 
-
 @app.route("/admin/inventory")
 @admin_required
 def admin_inventory():
     tags = Tag.query.order_by(Tag.id.asc()).all()
 
     total_tags = len(tags)
-    users = db.session.scalars(db.select(User).order_by(User.id.asc())).all()
+    users = db.session.scalars(
+        db.select(User).order_by(User.id.asc())
+    ).all()
 
     total_users = len(users)
+
     available_tags = sum(
-        1 for tag in tags if tag.owner_id is None and not tag.is_active
+        1 for tag in tags
+        if tag.owner_id is None and not tag.is_active
     )
     activated_tags = sum(
-        1 for tag in tags if tag.owner_id is not None and tag.is_active
+        1 for tag in tags
+        if tag.owner_id is not None and tag.is_active
     )
+
+    orders = db.session.scalars(
+        db.select(TagOrder).order_by(TagOrder.created_at.desc())
+    ).all()
 
     return render_template(
         "admin_inventory.html",
@@ -1335,8 +1357,8 @@ def admin_inventory():
         activated_tags=activated_tags,
         users=users,
         total_users=total_users,
+        orders=orders,
     )
-
 
 @app.route("/admin/orders")
 @admin_required
@@ -1345,6 +1367,42 @@ def admin_orders():
 
     return render_template("admin_orders.html", orders=orders, timedelta=timedelta)
 
+
+@app.route(
+    "/admin/orders/<int:order_id>/delivery-status",
+    methods=["POST"]
+)
+@admin_required
+def admin_update_delivery_status(order_id):
+    order = db.session.get(TagOrder, order_id)
+
+    if order is None:
+        abort(404)
+
+    allowed_statuses = {
+        "ORDER_PLACED",
+        "SHIPPED",
+        "OUT_FOR_DELIVERY",
+        "DELIVERED",
+    }
+
+    new_status = request.form.get("delivery_status", "").strip().upper()
+
+    if new_status not in allowed_statuses:
+        flash("Invalid delivery status.")
+        return redirect(url_for("admin_orders"))
+
+    order.delivery_status = new_status
+
+    try:
+        db.session.commit()
+        flash(f"Delivery status updated for order {order.order_id}.")
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Failed to update order delivery status.")
+        flash("Could not update delivery status.")
+
+    return redirect(url_for("admin_orders"))
 
 @app.route("/admin/check-tags")
 @admin_required
@@ -2284,6 +2342,24 @@ with app.app_context():
     db.create_all()
 
     inspector = inspect(db.engine)
+
+    # Add delivery_status column to existing orders
+    order_columns = {
+        column["name"]
+        for column in inspector.get_columns("tag_order")
+    }
+
+    if "delivery_status" not in order_columns:
+        with db.engine.begin() as connection:
+            connection.execute(
+                text(
+                    'ALTER TABLE "tag_order" '
+                    'ADD COLUMN delivery_status VARCHAR(30) '
+                    "NOT NULL DEFAULT 'ORDER_PLACED'"
+                )
+            )
+
+    # Add shipping columns to existing users
     user_columns = {
         column["name"]
         for column in inspector.get_columns("user")

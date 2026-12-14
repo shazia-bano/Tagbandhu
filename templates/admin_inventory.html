@@ -263,6 +263,91 @@
         <button type="submit">Admin Logout</button>
     </form>
 
+    <section class="inventory-list" style="margin-top: 30px;">
+        <h2>Order Management</h2>
+        <p>View customer orders and update their delivery status.</p>
+
+        {% if orders %}
+        <div class="inventory-table-wrapper">
+            <table class="inventory-table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Product</th>
+                        <th>Payment</th>
+                        <th>Delivery Status</th>
+                        <th>Update Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>
+                            <strong>{{ order.order_id }}</strong>
+                            <br>
+                            <small>Product ID: {{ order.product_code }}</small>
+                        </td>
+
+                        <td>
+                            {{ order.product_name }}
+                            <br>
+                            ₹{{ "%.2f"|format(order.amount|float) }}
+                        </td>
+
+                        <td>{{ order.status|replace('_', ' ')|title }}</td>
+
+                        <td>
+                            {{ (order.delivery_status or 'ORDER_PLACED')
+                            |replace('_', ' ')|title }}
+                        </td>
+
+                        <td>
+                            <form method="POST" action="{{ url_for(
+                                  'admin_update_delivery_status',
+                                  order_id=order.id
+                              ) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <select name="delivery_status" required>
+                                    <option value="ORDER_PLACED" {% if order.delivery_status=='ORDER_PLACED'
+                                        %}selected{% endif %}>
+                                        Order Placed
+                                    </option>
+
+                                    <option value="SHIPPED" {% if order.delivery_status=='SHIPPED' %}selected{% endif
+                                        %}>
+                                        Shipped
+                                    </option>
+
+                                    <option value="OUT_FOR_DELIVERY" {% if order.delivery_status=='OUT_FOR_DELIVERY'
+                                        %}selected{% endif %}>
+                                        Out for Delivery
+                                    </option>
+
+                                    <option value="DELIVERED" {% if order.delivery_status=='DELIVERED' %}selected{%
+                                        endif %}>
+                                        Delivered
+                                    </option>
+                                </select>
+
+                                <button type="submit" class="inventory-reactivate-btn" style="margin-top: 8px;">
+                                    Update Status
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="inventory-empty">
+            <h3>No orders yet</h3>
+            <p>Customer orders will appear here.</p>
+        </div>
+        {% endif %}
+    </section>
+
 </div>
 
 
