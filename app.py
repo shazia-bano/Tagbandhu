@@ -1044,7 +1044,10 @@ def record_scan_location(tag_code):
     activity = TagActivity(
         tag_id=tag.id,
         action="scan_location",
-        details=f"Latitude: {latitude}, Longitude: {longitude}",
+        details=(
+            f"Latitude: {latitude}, Longitude: {longitude} | "
+            f"Google Maps: https://www.google.com/maps?q={latitude},{longitude}"
+        ),
     )
 
     db.session.add(activity)
@@ -1060,8 +1063,7 @@ def tag_qr(tag_code):
     if not tag:
         abort(404, description="Tag not found or inactive.")
 
-    base_url = os.environ.get(
-    "BASE_URL", "https://tagbandhu.onrender.com" ).rstrip("/")
+    base_url = os.environ.get("BASE_URL", "https://tagbandhu.onrender.com").rstrip("/")
 
     scan_url = base_url + url_for("scan_tag", tag_code=tag_code)
 
@@ -1521,8 +1523,7 @@ def print_inventory_tags():
     if not tags:
         return "No available inventory tags found.", 404
 
-    base_url = os.environ.get(
-    "BASE_URL", "https://tagbandhu.onrender.com").rstrip("/")
+    base_url = os.environ.get("BASE_URL", "https://tagbandhu.onrender.com").rstrip("/")
     output = BytesIO()
     pdf = canvas.Canvas(output, pagesize=A4)
     page_width, page_height = A4
