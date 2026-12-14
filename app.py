@@ -1052,7 +1052,6 @@ def create_payment_order():
             500,
         )
 
-
 @app.route("/payment-return", methods=["GET"])
 def payment_return():
     order_id = request.args.get("order_id", "").strip()
@@ -1061,7 +1060,9 @@ def payment_return():
         flash("Payment order ID is missing.")
         return redirect(url_for("products"))
 
-    order = db.session.scalar(db.select(TagOrder).filter_by(order_id=order_id))
+    order = db.session.scalar(
+        db.select(TagOrder).filter_by(order_id=order_id)
+    )
 
     if order is None:
         flash("Order not found.")
@@ -1069,9 +1070,7 @@ def payment_return():
 
     try:
         cashfree = get_cashfree_client()
-
         response = cashfree.PGFetchOrder(order_id, None, None)
-
         cashfree_order = response.data
 
         if (
@@ -1080,11 +1079,16 @@ def payment_return():
             or round(float(cashfree_order.order_amount), 2)
             != round(float(order.amount), 2)
         ):
-            app.logger.error("Cashfree order verification mismatch: %s", order_id)
+            app.logger.error(
+                "Cashfree order verification mismatch: %s",
+                order_id,
+            )
             flash("Unable to verify payment details.")
             return redirect(url_for("products"))
 
-        if cashfree_order.order_status == "PAID":
+        payment_status = cashfree_order.order_status
+
+        if payment_status == "PAID":
             if order.status != "PAID":
                 order.status = "PAID"
                 order.paid_at = datetime.now(timezone.utc)
@@ -1092,8 +1096,18 @@ def payment_return():
 
             flash("Payment successful! Your order has been confirmed.")
 
-        elif cashfree_order.order_status in ("EXPIRED", "TERMINATED", "CANCELLED"):
+        elif payment_status in ("EXPIRED", "TERMINATED", "CANCELLED"):
             if order.status != "PAID":
+                # Release the assigned tag back to inventory.
+                tag = None
+
+                if order.tag_id is not None:
+                    tag = db.session.get(Tag, order.tag_id)
+
+                if tag and tag.owner_id == order.user_id:
+                    tag.owner_id = None
+                    tag.is_active = False
+
                 order.status = "FAILED"
                 db.session.commit()
 
@@ -1107,13 +1121,16 @@ def payment_return():
 
     except Exception:
         db.session.rollback()
-        app.logger.exception("Cashfree payment verification failed.")
+        app.logger.exception(
+            "Cashfree payment verification failed for order %s",
+            order_id,
+        )
         flash("We could not verify your payment. Please try again later.")
 
     if "user_id" in session:
         return redirect(url_for("my_orders"))
-    return redirect(url_for("login", next="/my-orders"))
 
+    return redirect(url_for("login", next="/my-orders"))
 
 @app.route("/scan/<tag_code>")
 def scan_tag(tag_code):
