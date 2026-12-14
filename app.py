@@ -915,7 +915,19 @@ def create_payment_order():
 
     if not shipping_pincode.isdigit() or len(shipping_pincode) != 6:
         return jsonify({"error": "Enter a valid 6-digit PIN code."}), 400
+        # Save updated checkout details to the logged-in user's profile
+    user = None
 
+    if "user_id" in session:
+        user = db.session.get(User, session["user_id"])
+
+        if user:
+            user.name = customer_name
+            user.phone = customer_phone
+            user.shipping_address = shipping_address
+            user.shipping_city = shipping_city
+            user.shipping_state = shipping_state
+            user.shipping_pincode = shipping_pincode
     order_id = "TB" + secrets.token_hex(10).upper()
 
     new_order = TagOrder(
