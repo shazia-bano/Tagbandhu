@@ -180,7 +180,6 @@ class TagActivity(db.Model):
 
     tag = db.relationship("Tag", backref=db.backref("activity_history", lazy=True))
 
-
 class TagOrder(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
@@ -191,8 +190,9 @@ class TagOrder(db.Model):
     amount = db.Column(db.Numeric(10, 2), nullable=False)
     currency = db.Column(db.String(3), default="INR", nullable=False)
     status = db.Column(db.String(20), default="PENDING", nullable=False)
-    delivery_status = db.Column(db.String(30), default="ORDER_PLACED", nullable=False)
-    delivery_status = db.Column(db.String(30), default="ORDER_PLACED", nullable=False)
+    delivery_status = db.Column(
+        db.String(30), default="ORDER_PLACED", nullable=False
+    )
 
     payment_session_id = db.Column(db.String(1000))
     cf_order_id = db.Column(db.String(50))
