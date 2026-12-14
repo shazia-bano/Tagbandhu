@@ -21,6 +21,7 @@ import secrets
 from urllib.parse import urlsplit
 from datetime import timezone
 from zoneinfo import ZoneInfo
+from datetime import timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
 import time
 import qrcode
@@ -688,7 +689,7 @@ def my_orders():
         .order_by(TagOrder.created_at.desc())
     ).all()
 
-    return render_template("my_orders.html", orders=orders)
+    return render_template("my_orders.html", orders=orders, timedelta=timedelta)
 
 
 @app.route("/api/my-tags", methods=["GET"])
@@ -1324,25 +1325,22 @@ Tagbandhu
     flash("Your message has been sent to the item owner.")
     return redirect(url_for("scan_tag", tag_code=tag_code))
 
+
 @app.route("/admin/inventory")
 @admin_required
 def admin_inventory():
     tags = Tag.query.order_by(Tag.id.asc()).all()
 
     total_tags = len(tags)
-    users = db.session.scalars(
-        db.select(User).order_by(User.id.asc())
-    ).all()
+    users = db.session.scalars(db.select(User).order_by(User.id.asc())).all()
 
     total_users = len(users)
 
     available_tags = sum(
-        1 for tag in tags
-        if tag.owner_id is None and not tag.is_active
+        1 for tag in tags if tag.owner_id is None and not tag.is_active
     )
     activated_tags = sum(
-        1 for tag in tags
-        if tag.owner_id is not None and tag.is_active
+        1 for tag in tags if tag.owner_id is not None and tag.is_active
     )
 
     orders = db.session.scalars(
@@ -1360,6 +1358,7 @@ def admin_inventory():
         orders=orders,
     )
 
+
 @app.route("/admin/orders")
 @admin_required
 def admin_orders():
@@ -1368,10 +1367,7 @@ def admin_orders():
     return render_template("admin_orders.html", orders=orders, timedelta=timedelta)
 
 
-@app.route(
-    "/admin/orders/<int:order_id>/delivery-status",
-    methods=["POST"]
-)
+@app.route("/admin/orders/<int:order_id>/delivery-status", methods=["POST"])
 @admin_required
 def admin_update_delivery_status(order_id):
     order = db.session.get(TagOrder, order_id)
@@ -1403,6 +1399,7 @@ def admin_update_delivery_status(order_id):
         flash("Could not update delivery status.")
 
     return redirect(url_for("admin_orders"))
+
 
 @app.route("/admin/check-tags")
 @admin_required
@@ -2344,26 +2341,20 @@ with app.app_context():
     inspector = inspect(db.engine)
 
     # Add delivery_status column to existing orders
-    order_columns = {
-        column["name"]
-        for column in inspector.get_columns("tag_order")
-    }
+    order_columns = {column["name"] for column in inspector.get_columns("tag_order")}
 
     if "delivery_status" not in order_columns:
         with db.engine.begin() as connection:
             connection.execute(
                 text(
                     'ALTER TABLE "tag_order" '
-                    'ADD COLUMN delivery_status VARCHAR(30) '
+                    "ADD COLUMN delivery_status VARCHAR(30) "
                     "NOT NULL DEFAULT 'ORDER_PLACED'"
                 )
             )
 
     # Add shipping columns to existing users
-    user_columns = {
-        column["name"]
-        for column in inspector.get_columns("user")
-    }
+    user_columns = {column["name"] for column in inspector.get_columns("user")}
 
     new_columns = {
         "shipping_address": "TEXT",
@@ -2381,6 +2372,7 @@ with app.app_context():
                         f'"{column_name}" {column_type}'
                     )
                 )
+
 
 @app.route("/verify-email-preview")
 def verify_email_preview():
