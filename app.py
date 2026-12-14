@@ -1058,7 +1058,8 @@ def tag_qr(tag_code):
     if not tag:
         abort(404, description="Tag not found or inactive.")
 
-    base_url = os.environ.get("BASE_URL", "http://10.135.243.87:5000").rstrip("/")
+    base_url = os.environ.get(
+    "BASE_URL", "https://tagbandhu.onrender.com" ).rstrip("/")
 
     scan_url = base_url + url_for("scan_tag", tag_code=tag_code)
 
@@ -1518,7 +1519,8 @@ def print_inventory_tags():
     if not tags:
         return "No available inventory tags found.", 404
 
-    base_url = os.environ.get("BASE_URL", "http://10.135.243.87:5000").rstrip("/")
+    base_url = os.environ.get(
+    "BASE_URL", "https://tagbandhu.onrender.com").rstrip("/")
     output = BytesIO()
     pdf = canvas.Canvas(output, pagesize=A4)
     page_width, page_height = A4
