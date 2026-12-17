@@ -2577,12 +2577,17 @@ def user_cleanup_check():
             })
 
     # Inspect tags owned by the five users to be removed
-    results["target_tags"] = db.session.execute(text("""
-        SELECT id, tag_type, owner_id, is_active
-        FROM tag
-        WHERE owner_id IN (2, 3, 4, 6, 7)
-        ORDER BY owner_id, id
-    """)).mappings().all()
+    
+        results["target_tags"] = [
+          dict(row)
+          for row in db.session.execute(text("""
+                SELECT id, tag_type, owner_id, is_active
+                FROM tag
+                WHERE owner_id IN (2, 3, 4, 6, 7)
+                ORDER BY owner_id, id
+            """)).mappings().all()
+      ]
+
 
     # Inspect the schema of activity and message tables
     results["related_table_columns"] = {}
