@@ -2685,20 +2685,28 @@ from flask import request, Response
 @admin_required
 def admin_user_cleanup_run():
     target_ids = (2, 3, 4, 6, 7)
-
+        
     if request.method == "GET":
-        return """
+        from flask_wtf.csrf import generate_csrf
+
+        csrf_token_value = generate_csrf()
+
+        return f"""
         <h2>Tagbandhu User Cleanup</h2>
         <p>Users to delete: 2, 3, 4, 6, 7</p>
         <p>Users 1 and 5 will be preserved.</p>
         <p>Tag ID 4 and its activity history will be preserved.
         Its owner will be cleared and it will remain inactive.</p>
+
         <form method="POST">
+          <input type="hidden" name="csrf_token"
+                 value="{csrf_token_value}">
           <label>Type DELETE USERS 2,3,4,6,7 to confirm:</label>
           <input name="confirmation" required>
           <button type="submit">Confirm cleanup</button>
         </form>
         """
+
 
     if request.form.get("confirmation") != "DELETE USERS 2,3,4,6,7":
         return "Confirmation did not match. No changes made.", 400
