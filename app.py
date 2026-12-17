@@ -183,6 +183,11 @@ class TagActivity(db.Model):
 class TagOrder(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+    tag_id = db.Column(
+    db.Integer,
+    db.ForeignKey("tag.id"),
+    nullable=True,
+   )
     order_id = db.Column(db.String(45), unique=True, nullable=False)
     product_code = db.Column(db.String(50), nullable=False)
     product_name = db.Column(db.String(100), nullable=False)
@@ -2376,9 +2381,6 @@ def logout():
     return redirect(url_for("home"))
 
 
-with app.app_context():
-    db.create_all()
-
 from sqlalchemy import inspect, text
 
 with app.app_context():
@@ -2387,7 +2389,10 @@ with app.app_context():
     inspector = inspect(db.engine)
 
     # Add delivery_status column to existing orders
-    order_columns = {column["name"] for column in inspector.get_columns("tag_order")}
+    order_columns = {
+        column["name"]
+        for column in inspector.get_columns("tag_order")
+    }
 
     if "delivery_status" not in order_columns:
         with db.engine.begin() as connection:
@@ -2399,8 +2404,28 @@ with app.app_context():
                 )
             )
 
+    # Refresh order columns after migration
+    order_columns = {
+        column["name"]
+        for column in inspect(db.engine).get_columns("tag_order")
+    }
+
+    # Add tag_id column to existing orders
+    if "tag_id" not in order_columns:
+        with db.engine.begin() as connection:
+            connection.execute(
+                text(
+                    'ALTER TABLE "tag_order" '
+                    'ADD COLUMN tag_id INTEGER '
+                    'REFERENCES "tag"(id)'
+                )
+            )
+
     # Add shipping columns to existing users
-    user_columns = {column["name"] for column in inspector.get_columns("user")}
+    user_columns = {
+        column["name"]
+        for column in inspect(db.engine).get_columns("user")
+    }
 
     new_columns = {
         "shipping_address": "TEXT",
@@ -2418,7 +2443,6 @@ with app.app_context():
                         f'"{column_name}" {column_type}'
                     )
                 )
-
 
 @app.route("/verify-email-preview")
 def verify_email_preview():
