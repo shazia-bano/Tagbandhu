@@ -2678,6 +2678,87 @@ def user_cleanup_backup():
     return response
 
 
+from sqlalchemy import text
+from flask import request, Response
+
+@app.route("/admin/user-cleanup-run", methods=["GET", "POST"])
+@admin_required
+def admin_user_cleanup_run():
+    target_ids = (2, 3, 4, 6, 7)
+
+    if request.method == "GET":
+        return """
+        <h2>Tagbandhu User Cleanup</h2>
+        <p>Users to delete: 2, 3, 4, 6, 7</p>
+        <p>Users 1 and 5 will be preserved.</p>
+        <p>Tag ID 4 and its activity history will be preserved.
+        Its owner will be cleared and it will remain inactive.</p>
+        <form method="POST">
+          <label>Type DELETE USERS 2,3,4,6,7 to confirm:</label>
+          <input name="confirmation" required>
+          <button type="submit">Confirm cleanup</button>
+        </form>
+        """
+
+    if request.form.get("confirmation") != "DELETE USERS 2,3,4,6,7":
+        return "Confirmation did not match. No changes made.", 400
+
+    try:
+        with db.engine.begin() as conn:
+            # Stop if any target user has an order.
+            order_count = conn.execute(text("""
+                SELECT COUNT(*)
+                FROM tag_order
+                WHERE user_id IN (2, 3, 4, 6, 7)
+            """)).scalar_one()
+
+            # Also protect orders linked to any target-owned tag.
+            tag_order_count = conn.execute(text("""
+                SELECT COUNT(*)
+                FROM tag_order
+                WHERE tag_id IN (
+                    SELECT id FROM tag
+                    WHERE owner_id IN (2, 3, 4, 6, 7)
+                )
+            """)).scalar_one()
+
+            if order_count or tag_order_count:
+                raise ValueError(
+                    "Cleanup stopped: related orders were found. "
+                    "No changes were committed."
+                )
+
+            # Preserve tags and all their history/messages.
+            conn.execute(text("""
+                UPDATE tag
+                SET owner_id = NULL, is_active = FALSE
+                WHERE owner_id IN (2, 3, 4, 6, 7)
+            """))
+
+            # Explicit IDs only; users 1 and 5 are excluded.
+            result = conn.execute(text("""
+                DELETE FROM "user"
+                WHERE id IN (2, 3, 4, 6, 7)
+            """))
+
+            deleted_count = result.rowcount
+
+        return (
+            f"Cleanup successful. Users deleted: {deleted_count}. "
+            "Users 1 and 5 were not targeted. "
+            "Tags and their activity/message history were preserved."
+        )
+
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.exception("User cleanup failed")
+        return Response(
+            "Cleanup failed; transaction rolled back. "
+            "Check the Render logs before retrying.",
+            status=500,
+            mimetype="text/plain",
+        )
+
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
