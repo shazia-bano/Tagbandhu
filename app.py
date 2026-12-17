@@ -968,7 +968,39 @@ def create_payment_order():
                     "success": False,
                     "message": "This product is currently out of stock.",
                 }), 400
+                # Match product to the correct inventory tag type
+        product_tag_types = {
+            "childrens-safety-tag": "child",
+            "elderly-wristband": "elderly",
+            "luggage-bag-tag": "luggage",
+            "qr-keychain": "qr-keychain",
+        }
 
+        tag_type = product_tag_types.get(product_code)
+
+        if not tag_type:
+            return jsonify({
+                "success": False,
+                "message": "Invalid product selected.",
+            }), 400
+
+        # Find an available tag of the matching type
+        tag = db.session.scalar(
+            db.select(Tag)
+            .filter_by(
+                tag_type=tag_type,
+                owner_id=None,
+                is_active=False,
+            )
+            .order_by(Tag.id.asc())
+        )
+
+        if tag is None:
+            return jsonify({
+                "success": False,
+                "message": "This product is currently out of stock.",
+            }), 409
+        
         new_order = TagOrder(
             order_id=order_id,
             user_id=session.get("user_id"),
@@ -1018,11 +1050,6 @@ def create_payment_order():
         new_order.cf_order_id = str(payment_data.cf_order_id)
 
         db.session.add(new_order)
-
-        if tag:
-            tag.owner_id = session.get("user_id")
-            tag.is_active = True
-
         db.session.commit()
 
         return jsonify({
@@ -1095,6 +1122,31 @@ def payment_return():
 
         if payment_status == "PAID":
             if order.status != "PAID":
+                tag = None
+
+                if order.tag_id is not None:
+                  tag = db.session.get(Tag, order.tag_id)
+
+                if tag is None:
+                  app.logger.error(
+                    "No tag assigned to paid order %s",
+                    order.order_id,
+                )
+                  flash("Payment received, but tag assignment needs support.")
+                  return redirect(url_for("my_orders"))
+
+                if tag.owner_id is not None and tag.owner_id != order.user_id:
+                  app.logger.error(
+                     "Tag assignment conflict for order %s",
+                     order.order_id,
+               )
+                  flash("Payment received, but tag assignment needs support.")
+                  return redirect(url_for("my_orders"))
+ 
+                tag.owner_id = order.user_id
+                tag.is_active = True
+                tag.activated_at = datetime.now(timezone.utc)
+
                 order.status = "PAID"
                 order.paid_at = datetime.now(timezone.utc)
                 db.session.commit()
