@@ -2562,6 +2562,37 @@ def user_cleanup_check():
                 ), {"uid": uid}).scalar_one()
 
             results["users"].append(item)
+            
+    # Inspect every foreign-key relationship
+    results["all_foreign_keys"] = []
+
+    for table_name in tables:
+        for fk in inspector.get_foreign_keys(table_name):
+            results["all_foreign_keys"].append({
+                "table": table_name,
+                "columns": fk.get("constrained_columns"),
+                "references_table": fk.get("referred_table"),
+                "references_columns": fk.get("referred_columns"),
+                "ondelete": fk.get("options", {}).get("ondelete"),
+            })
+
+    # Inspect tags owned by the five users to be removed
+    results["target_tags"] = db.session.execute(text("""
+        SELECT id, tag_type, owner_id, is_active
+        FROM tag
+        WHERE owner_id IN (2, 3, 4, 6, 7)
+        ORDER BY owner_id, id
+    """)).mappings().all()
+
+    # Inspect the schema of activity and message tables
+    results["related_table_columns"] = {}
+
+    for table_name in ("tag_activity", "contact_message"):
+        if table_name in tables:
+            results["related_table_columns"][table_name] = [
+                column["name"]
+                for column in inspector.get_columns(table_name)
+            ]
 
     return jsonify(results)
 
