@@ -1666,7 +1666,6 @@ def admin_reactivate_tag(tag_id):
 @app.route("/admin/generate-tags", methods=["POST"])
 @admin_required
 def generate_inventory_tags():
-
     tag_type = request.form.get("tag_type", "").strip().lower()
 
     try:
@@ -1675,8 +1674,8 @@ def generate_inventory_tags():
         abort(400, description="Quantity must be a number.")
 
     allowed_types = {
-        "elderly",
         "child",
+        "elderly",
         "luggage",
         "qr-keychain",
     }
@@ -1687,28 +1686,27 @@ def generate_inventory_tags():
     if not 1 <= quantity <= 100:
         abort(400, description="Generate between 1 and 100 tags per batch.")
 
-    new_tags = []
-
     try:
-        for _ in range(quantity):
-            tag = Tag(
+        new_tags = [
+            Tag(
                 tag_code=uuid.uuid4().hex,
                 tag_type=tag_type,
                 owner_id=None,
                 is_active=False,
             )
-            db.session.add(tag)
-            new_tags.append(tag)
+            for _ in range(quantity)
+        ]
 
+        db.session.add_all(new_tags)
         db.session.commit()
+
     except Exception:
         db.session.rollback()
         app.logger.exception("Inventory tag generation failed.")
         abort(500, description="Unable to generate inventory tags.")
 
-    flash(f"{len(new_tags)} inventory tags generated successfully.")
+    flash(f"{quantity} {tag_type} tags generated successfully.")
     return redirect(url_for("admin_inventory"))
-
 
 @app.route("/admin/export-tags")
 @admin_required
