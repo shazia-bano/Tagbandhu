@@ -2500,6 +2500,70 @@ def verify_email_preview():
         "verify_email.html", email="preview@example.com", preview=True
     )
 
+from sqlalchemy import inspect, text
+from flask import jsonify
+
+@app.route("/admin/user-cleanup-check")
+@admin_required
+def user_cleanup_check():
+    inspector = inspect(db.engine)
+
+    tables = inspector.get_table_names()
+    results = {
+        "database_type": db.engine.dialect.name,
+        "tables": tables,
+        "foreign_keys_to_user": [],
+        "users": [],
+    }
+
+    # Find tables referencing the user table
+    for table_name in tables:
+        for fk in inspector.get_foreign_keys(table_name):
+            if fk.get("referred_table") == "user":
+                results["foreign_keys_to_user"].append({
+                    "table": table_name,
+                    "columns": fk.get("constrained_columns"),
+                    "references": fk.get("referred_columns"),
+                    "ondelete": fk.get("options", {}).get("ondelete"),
+                })
+
+    # Read-only user/order/tag summary
+    if "user" in tables:
+        user_columns = {
+            c["name"] for c in inspector.get_columns("user")
+        }
+
+        name_col = "name" if "name" in user_columns else None
+        email_col = "email" if "email" in user_columns else None
+
+        select_cols = ["id"]
+        if name_col:
+            select_cols.append("name")
+        if email_col:
+            select_cols.append("email")
+
+        rows = db.session.execute(text(
+            "SELECT " + ", ".join(f'"{c}"' for c in select_cols) +
+            ' FROM "user" ORDER BY id'
+        )).mappings().all()
+
+        for row in rows:
+            uid = row["id"]
+            item = dict(row)
+
+            if "tag_order" in tables:
+                item["orders"] = db.session.execute(text(
+                    'SELECT COUNT(*) FROM tag_order WHERE user_id = :uid'
+                ), {"uid": uid}).scalar_one()
+
+            if "tag" in tables:
+                item["tags"] = db.session.execute(text(
+                    'SELECT COUNT(*) FROM tag WHERE owner_id = :uid'
+                ), {"uid": uid}).scalar_one()
+
+            results["users"].append(item)
+
+    return jsonify(results)
 
 if __name__ == "__main__":
     app.run(
