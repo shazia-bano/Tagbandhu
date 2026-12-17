@@ -13,6 +13,7 @@ from flask import (
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
+from flask import Response
 from flask import g
 import os
 import requests
@@ -25,6 +26,7 @@ from datetime import timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
 import time
 import qrcode
+import json
 from zoneinfo import ZoneInfo
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 from cashfree_pg.api_client import Cashfree
@@ -2600,6 +2602,81 @@ def user_cleanup_check():
             ]
 
     return jsonify(results)
+
+
+@app.route("/admin/user-cleanup-backup")
+@admin_required
+def user_cleanup_backup():
+    target_ids = [2, 3, 4, 6, 7]
+
+    # Include tags belonging to users being cleaned up.
+    tags = Tag.query.filter(Tag.owner_id.in_(target_ids)).all()
+    tag_ids = [tag.id for tag in tags]
+
+    # Include the target users, their tags, orders, and tag history.
+    backup_data = {
+        "backup_created_at": datetime.now(
+            ZoneInfo("Asia/Kolkata")
+        ).isoformat(),
+        "target_user_ids": target_ids,
+        "users": [],
+        "tags": [],
+        "orders": [],
+        "contact_messages": [],
+        "tag_activities": [],
+    }
+
+    def serialize_rows(model, query):
+        columns = [column.name for column in inspect(model).columns]
+        return [
+            {
+                column: (
+                    str(getattr(row, column))
+                    if getattr(row, column) is not None
+                    else None
+                )
+                for column in columns
+            }
+            for row in query.all()
+        ]
+
+    backup_data["users"] = serialize_rows(
+        User, User.query.filter(User.id.in_(target_ids))
+    )
+    backup_data["tags"] = serialize_rows(
+        Tag, Tag.query.filter(Tag.owner_id.in_(target_ids))
+    )
+    backup_data["orders"] = serialize_rows(
+        TagOrder,
+        TagOrder.query.filter(
+            db.or_(
+                TagOrder.user_id.in_(target_ids),
+                TagOrder.tag_id.in_(tag_ids),
+            )
+        ),
+    )
+    backup_data["contact_messages"] = serialize_rows(
+        ContactMessage,
+        ContactMessage.query.filter(
+            ContactMessage.tag_id.in_(tag_ids)
+        ),
+    )
+    backup_data["tag_activities"] = serialize_rows(
+        TagActivity,
+        TagActivity.query.filter(
+            TagActivity.tag_id.in_(tag_ids)
+        ),
+    )
+
+    response = Response(
+        json.dumps(backup_data, indent=2),
+        mimetype="application/json",
+    )
+    response.headers["Content-Disposition"] = (
+        'attachment; filename="tagbandhu-user-cleanup-backup.json"'
+    )
+    return response
+
 
 if __name__ == "__main__":
     app.run(
