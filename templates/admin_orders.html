@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Customer Orders | Tagbandhu{% endblock %}
@@ -7,7 +6,7 @@
 <div class="container" style="max-width: 1200px; margin: 40px auto; padding: 0 16px;">
 
     <h1>Customer Orders</h1>
-    <p>View customer orders and update their delivery status.</p>
+    <p>View customer orders, payment status and update delivery status.</p>
 
     <a href="{{ url_for('admin_inventory') }}"
        class="inventory-reactivate-btn">
@@ -27,6 +26,7 @@
                     <th>Payment Status</th>
                     <th>Delivery Status</th>
                     <th>Update Delivery</th>
+                    <th>COD Payment</th>
                     <th>Delivery Address</th>
                     <th>Order Date</th>
                 </tr>
@@ -34,6 +34,8 @@
 
             <tbody>
                 {% for order in orders %}
+                {% set delivery = order.delivery_status or "ORDER_PLACED" %}
+
                 <tr>
                     <td>
                         <strong>{{ order.order_id }}</strong>
@@ -57,10 +59,18 @@
                     <td>
                         {% if order.status == "PAID" %}
                             <span class="status active">Paid</span>
+
+                        {% elif order.status == "COD_PENDING" %}
+                            <span class="status inactive">COD — Payment Due</span>
+
                         {% elif order.status == "PENDING" %}
-                            <span class="status inactive">Pending</span>
-                        {% elif order.status == "FAILED" %}
-                            <span class="status inactive">Failed</span>
+                            <span class="status inactive">Payment Pending</span>
+
+                        {% elif order.status in ["FAILED", "CANCELLED"] %}
+                            <span class="status inactive">
+                                {{ order.status|replace("_", " ")|title }}
+                            </span>
+
                         {% else %}
                             <span class="status inactive">
                                 {{ order.status|replace("_", " ")|title }}
@@ -69,8 +79,6 @@
                     </td>
 
                     <td>
-                        {% set delivery = order.delivery_status or "ORDER_PLACED" %}
-
                         <strong>
                             {{ delivery|replace("_", " ")|title }}
                         </strong>
@@ -117,6 +125,38 @@
                                 Update Status
                             </button>
                         </form>
+                    </td>
+
+                    <td style="min-width: 160px;">
+                        {% if order.status == "COD_PENDING"
+                              and delivery == "DELIVERED" %}
+
+                            <form method="POST"
+                                  action="{{ url_for(
+                                      'admin_confirm_cod_payment',
+                                      order_id=order.id
+                                  ) }}"
+                                  onsubmit="return confirm('Confirm only if COD payment has actually been collected. Continue?');">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <button type="submit"
+                                        class="inventory-reactivate-btn">
+                                    Confirm COD Payment
+                                </button>
+                            </form>
+
+                        {% elif order.status == "COD_PENDING" %}
+                            <small>Awaiting delivery</small>
+
+                        {% elif order.status == "PAID" %}
+                            <small>Payment confirmed</small>
+
+                        {% else %}
+                            <small>Not applicable</small>
+                        {% endif %}
                     </td>
 
                     <td>

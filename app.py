@@ -893,42 +893,62 @@ def create_payment_order():
     data = request.get_json(silent=True) or {}
 
     products = {
-        "childrens-safety-tag": "Children's Safety Tag",
-        "elderly-wristband": "Elderly Wristband",
-        "luggage-bag-tag": "Luggage & Bag Tag",
-        "qr-keychain": "QR Keychain",
+        "childrens-safety-tag": {
+            "name": "Children's Safety Tag",
+            "tag_type": "child",
+            "price": 99.00,
+        },
+        "elderly-wristband": {
+            "name": "Elderly Wristband",
+            "tag_type": "elderly",
+            "price": 99.00,
+        },
+        "luggage-bag-tag": {
+            "name": "Luggage & Bag Tag",
+            "tag_type": "luggage",
+            "price": 99.00,
+        },
+        "qr-keychain": {
+            "name": "QR Keychain",
+            "tag_type": "qr-keychain",
+            "price": 99.00,
+        },
     }
 
-    product_code = data.get("product_code", "").strip()
+    product_code = str(data.get("product_code", "")).strip()
+    product = products.get(product_code)
 
-    if product_code not in products:
+    if product is None:
         return jsonify({"error": "Invalid product selected."}), 400
 
-    customer_name = data.get("customer_name", "").strip()
-    customer_email = data.get("customer_email", "").strip().lower()
-    customer_phone = data.get("customer_phone", "").strip()
-    shipping_address = data.get("shipping_address", "").strip()
-    shipping_city = data.get("shipping_city", "").strip()
-    shipping_state = data.get("shipping_state", "").strip()
-    shipping_pincode = data.get("shipping_pincode", "").strip()
+    payment_method = str(data.get("payment_method", "cashfree")).strip().lower()
 
-    if not all(
-        [
-            customer_name,
-            customer_email,
-            customer_phone,
-            shipping_address,
-            shipping_city,
-            shipping_state,
-            shipping_pincode,
-        ]
-    ):
+    if payment_method not in ("cashfree", "cod"):
+        return jsonify({"error": "Invalid payment method."}), 400
+
+    customer_name = str(data.get("customer_name", "")).strip()
+    customer_email = str(data.get("customer_email", "")).strip().lower()
+    customer_phone = str(data.get("customer_phone", "")).strip()
+    shipping_address = str(data.get("shipping_address", "")).strip()
+    shipping_city = str(data.get("shipping_city", "")).strip()
+    shipping_state = str(data.get("shipping_state", "")).strip()
+    shipping_pincode = str(data.get("shipping_pincode", "")).strip()
+
+    if not all([
+        customer_name,
+        customer_email,
+        customer_phone,
+        shipping_address,
+        shipping_city,
+        shipping_state,
+        shipping_pincode,
+    ]):
         return jsonify({"error": "Please complete all customer details."}), 400
 
-    if len(customer_name) < 3 or len(customer_name) > 100:
+    if not 3 <= len(customer_name) <= 100:
         return jsonify({"error": "Please enter a valid name."}), 400
 
-    if "@" not in customer_email or len(customer_email) > 120:
+    if len(customer_email) > 120 or "@" not in customer_email:
         return jsonify({"error": "Please enter a valid email address."}), 400
 
     if len(customer_phone) != 10 or not customer_phone.isdigit():
@@ -936,95 +956,46 @@ def create_payment_order():
 
     if not shipping_pincode.isdigit() or len(shipping_pincode) != 6:
         return jsonify({"error": "Enter a valid 6-digit PIN code."}), 400
-        # Save updated checkout details to the logged-in user's profile
-    user = None
 
     order_id = "TB" + secrets.token_hex(10).upper()
-
-    tag_type = {
-        "child-wristband": "child",
-        "elderly-wristband": "elderly",
-        "luggage-tag": "luggage",
-        "qr-keychain": "qr-keychain",
-    }.get(product_code)
-
-    tag = None
+    amount = product["price"]
+    new_order = None
 
     try:
-        if tag_type:
-            tag = (
-                Tag.query.filter_by(
-                    tag_type=tag_type,
-                    is_active=False,
-                    owner_id=None,
-                )
-                .order_by(Tag.id.asc())
-                .with_for_update()
-                .first()
-            )
+        # Do not reserve a tag already linked to another pending order.
+        reserved_tag = db.exists().where(
+            (TagOrder.tag_id == Tag.id)
+            & (TagOrder.status.in_(["PENDING", "COD_PENDING"]))
+        )
 
-            if not tag:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "This product is currently out of stock.",
-                        }
-                    ),
-                    400,
-                )
-                # Match product to the correct inventory tag type
-        product_tag_types = {
-            "childrens-safety-tag": "child",
-            "elderly-wristband": "elderly",
-            "luggage-bag-tag": "luggage",
-            "qr-keychain": "qr-keychain",
-        }
-
-        tag_type = product_tag_types.get(product_code)
-
-        if not tag_type:
-            return (
-                jsonify(
-                    {
-                        "success": False,
-                        "message": "Invalid product selected.",
-                    }
-                ),
-                400,
-            )
-
-        # Find an available tag of the matching type
         tag = db.session.scalar(
             db.select(Tag)
-            .filter_by(
-                tag_type=tag_type,
-                owner_id=None,
-                is_active=False,
+            .where(
+                Tag.tag_type == product["tag_type"],
+                Tag.owner_id.is_(None),
+                Tag.is_active.is_(False),
+                ~reserved_tag,
             )
             .order_by(Tag.id.asc())
+            .with_for_update()
         )
 
         if tag is None:
-            return (
-                jsonify(
-                    {
-                        "success": False,
-                        "message": "This product is currently out of stock.",
-                    }
-                ),
-                409,
-            )
+            return jsonify({
+                "success": False,
+                "message": "This product is currently out of stock.",
+            }), 409
 
         new_order = TagOrder(
             order_id=order_id,
             user_id=session.get("user_id"),
             product_code=product_code,
-            product_name=products[product_code],
-            amount=99.00,
+            product_name=product["name"],
+            amount=amount,
             currency="INR",
-            status="PENDING",
-            tag_id=tag.id if tag else None,
+            status="COD_PENDING" if payment_method == "cod" else "PENDING",
+            delivery_status="ORDER_PLACED",
+            tag_id=tag.id,
             customer_name=customer_name,
             customer_email=customer_email,
             customer_phone=customer_phone,
@@ -1034,6 +1005,19 @@ def create_payment_order():
             shipping_pincode=shipping_pincode,
         )
 
+        # COD: save the order without creating a Cashfree payment.
+        if payment_method == "cod":
+            db.session.add(new_order)
+            db.session.commit()
+
+            return jsonify({
+                "success": True,
+                "order_id": order_id,
+                "payment_method": "cod",
+                "message": "Your Cash on Delivery order has been placed.",
+            }), 200
+
+        # Online payment: keep the existing Cashfree integration.
         customer_details = CustomerDetails(
             customer_id="tb_" + secrets.token_hex(8),
             customer_name=customer_name,
@@ -1043,13 +1027,14 @@ def create_payment_order():
 
         order_meta = OrderMeta(
             return_url=(
-                request.host_url.rstrip("/") + "/payment-return?order_id={order_id}"
+                request.host_url.rstrip("/")
+                + "/payment-return?order_id={order_id}"
             )
         )
 
         cashfree_request = CreateOrderRequest(
             order_id=order_id,
-            order_amount=99.00,
+            order_amount=amount,
             order_currency="INR",
             customer_details=customer_details,
             order_meta=order_meta,
@@ -1066,152 +1051,89 @@ def create_payment_order():
         db.session.add(new_order)
         db.session.commit()
 
-        return (
-            jsonify(
-                {
-                    "success": True,
-                    "order_id": order_id,
-                    "payment_session_id": payment_data.payment_session_id,
-                }
-            ),
-            200,
-        )
+        return jsonify({
+            "success": True,
+            "order_id": order_id,
+            "payment_method": "cashfree",
+            "payment_session_id": payment_data.payment_session_id,
+        }), 200
 
     except Exception:
         db.session.rollback()
-        app.logger.exception("Order creation failed.")
-        return (
-            jsonify(
-                {
-                    "success": False,
-                    "message": "Unable to create order. Please try again.",
-                }
-            ),
-            500,
-        )
-
-    except Exception:
-        db.session.rollback()
-
-        failed_order = db.session.scalar(
-            db.select(TagOrder).filter_by(order_id=order_id)
-        )
-
-        if failed_order and failed_order.status == "PENDING":
-            failed_order.status = "FAILED"
-            db.session.commit()
-
-        app.logger.exception("Cashfree order creation failed.")
-
-        return (
-            jsonify({"error": "Unable to create payment order. Please try again."}),
-            500,
-        )
+        app.logger.exception("Tagbandhu order creation failed.")
+        return jsonify({
+            "success": False,
+            "message": "Unable to create order. Please try again.",
+        }), 500
 
 
-@app.route("/payment-return", methods=["GET"])
-def payment_return():
-    order_id = request.args.get("order_id", "").strip()
-
-    if not order_id:
-        flash("Payment order ID is missing.")
-        return redirect(url_for("products"))
-
-    order = db.session.scalar(db.select(TagOrder).filter_by(order_id=order_id))
+@app.route("/admin/orders/<int:order_id>/confirm-cod-payment", methods=["POST"])
+@admin_required
+def admin_confirm_cod_payment(order_id):
+    order = db.session.get(TagOrder, order_id)
 
     if order is None:
-        flash("Order not found.")
-        return redirect(url_for("products"))
+        abort(404)
+
+    # Only unpaid COD orders are eligible.
+    if order.status != "COD_PENDING":
+        flash("This order is not awaiting COD payment.")
+        return redirect(url_for("admin_orders"))
+
+    # Delivery must be completed first.
+    if order.delivery_status != "DELIVERED":
+        flash("Mark the order as delivered before confirming COD payment.")
+        return redirect(url_for("admin_orders"))
 
     try:
-        cashfree = get_cashfree_client()
-        response = cashfree.PGFetchOrder(order_id, None, None)
-        cashfree_order = response.data
-
-        if (
-            cashfree_order.order_id != order.order_id
-            or cashfree_order.order_currency != "INR"
-            or round(float(cashfree_order.order_amount), 2)
-            != round(float(order.amount), 2)
-        ):
-            app.logger.error(
-                "Cashfree order verification mismatch: %s",
-                order_id,
-            )
-            flash("Unable to verify payment details.")
-            return redirect(url_for("products"))
-
-        payment_status = cashfree_order.order_status
-
-        if payment_status == "PAID":
-            if order.status != "PAID":
-                tag = None
-
-                if order.tag_id is not None:
-                    tag = db.session.get(Tag, order.tag_id)
-
-                if tag is None:
-                    app.logger.error(
-                        "No tag assigned to paid order %s",
-                        order.order_id,
-                    )
-                    flash("Payment received, but tag assignment needs support.")
-                    return redirect(url_for("my_orders"))
-
-                if tag.owner_id is not None and tag.owner_id != order.user_id:
-                    app.logger.error(
-                        "Tag assignment conflict for order %s",
-                        order.order_id,
-                    )
-                    flash("Payment received, but tag assignment needs support.")
-                    return redirect(url_for("my_orders"))
-
-                tag.owner_id = order.user_id
-                tag.is_active = True
-                tag.activated_at = datetime.now(timezone.utc)
-
-                order.status = "PAID"
-                order.paid_at = datetime.now(timezone.utc)
-                db.session.commit()
-
-            flash("Payment successful! Your order has been confirmed.")
-
-        elif payment_status in ("EXPIRED", "TERMINATED", "CANCELLED"):
-            if order.status != "PAID":
-                # Release the assigned tag back to inventory.
-                tag = None
-
-                if order.tag_id is not None:
-                    tag = db.session.get(Tag, order.tag_id)
-
-                if tag and tag.owner_id == order.user_id:
-                    tag.owner_id = None
-                    tag.is_active = False
-
-                order.status = "FAILED"
-                db.session.commit()
-
-            flash("Payment was not completed. Please try again.")
-
-        else:
+        # The order must have a valid tag and customer.
+        if order.tag_id is None or order.user_id is None:
             flash(
-                "Payment is not confirmed yet. "
-                "Please check your order status shortly."
+                "Tag or customer assignment is missing. "
+                "Please resolve this order before confirming payment."
             )
+            return redirect(url_for("admin_orders"))
+
+        tag = db.session.get(Tag, order.tag_id)
+
+        if tag is None:
+            flash("Assigned tag was not found. Please check inventory.")
+            return redirect(url_for("admin_orders"))
+
+        # Never assign a tag that belongs to another customer.
+        if tag.owner_id is not None and tag.owner_id != order.user_id:
+            flash(
+                "This tag belongs to another customer. "
+                "Payment confirmation was not completed."
+            )
+            return redirect(url_for("admin_orders"))
+
+        # Confirm payment and activate the assigned tag together.
+        now = datetime.now(timezone.utc)
+
+        tag.owner_id = order.user_id
+        tag.is_active = True
+        tag.activated_at = now
+
+        order.status = "PAID"
+        order.paid_at = now
+
+        db.session.commit()
+
+        flash(
+            f"COD payment confirmed and tag activated "
+            f"for order {order.order_id}."
+        )
 
     except Exception:
         db.session.rollback()
         app.logger.exception(
-            "Cashfree payment verification failed for order %s",
+            "Failed to confirm COD payment for order %s",
             order_id,
         )
-        flash("We could not verify your payment. Please try again later.")
+        flash("Could not confirm COD payment. Please try again.")
 
-    if "user_id" in session:
-        return redirect(url_for("my_orders"))
-
-    return redirect(url_for("login", next="/my-orders"))
-
+    return redirect(url_for("admin_orders"))
 
 @app.route("/scan/<tag_code>")
 def scan_tag(tag_code):
@@ -1511,6 +1433,39 @@ def admin_orders():
     return render_template("admin_orders.html", orders=orders, timedelta=timedelta)
 
 
+@app.route("/admin/orders/<int:order_id>/confirm-cod-payment", methods=["POST"])
+@admin_required
+def admin_confirm_cod_payment(order_id):
+    order = db.session.get(TagOrder, order_id)
+
+    if order is None:
+        abort(404)
+
+    # Only COD orders can be confirmed here.
+    if order.status != "COD_PENDING":
+        flash("This order is not awaiting COD payment.")
+        return redirect(url_for("admin_orders"))
+
+    # Confirm COD payment only after the money is actually collected.
+    if order.delivery_status != "DELIVERED":
+        flash("Mark the order as delivered before confirming COD payment.")
+        return redirect(url_for("admin_orders"))
+
+    try:
+        order.status = "PAID"
+        order.paid_at = datetime.now(timezone.utc)
+
+        db.session.commit()
+
+        flash(f"COD payment confirmed for order {order.order_id}.")
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Failed to confirm COD payment.")
+        flash("Could not confirm COD payment.")
+
+    return redirect(url_for("admin_orders"))
+
 @app.route("/admin/orders/<int:order_id>/delivery-status", methods=["POST"])
 @admin_required
 def admin_update_delivery_status(order_id):
@@ -1526,7 +1481,9 @@ def admin_update_delivery_status(order_id):
         "DELIVERED",
     }
 
-    new_status = request.form.get("delivery_status", "").strip().upper()
+    new_status = request.form.get(
+        "delivery_status", ""
+    ).strip().upper()
 
     if new_status not in allowed_statuses:
         flash("Invalid delivery status.")
@@ -1536,10 +1493,26 @@ def admin_update_delivery_status(order_id):
 
     try:
         db.session.commit()
-        flash(f"Delivery status updated for order {order.order_id}.")
+
+        if (
+            order.status == "COD_PENDING"
+            and new_status == "DELIVERED"
+        ):
+            flash(
+                f"Order {order.order_id} delivered. "
+                "COD payment still needs confirmation."
+            )
+        else:
+            flash(
+                f"Delivery status updated for order "
+                f"{order.order_id}."
+            )
+
     except Exception:
         db.session.rollback()
-        app.logger.exception("Failed to update order delivery status.")
+        app.logger.exception(
+            "Failed to update order delivery status."
+        )
         flash("Could not update delivery status.")
 
     return redirect(url_for("admin_orders"))

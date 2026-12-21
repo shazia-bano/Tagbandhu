@@ -450,7 +450,12 @@
             <label for="shipping-pincode">PIN Code</label>
             <input id="shipping-pincode" name="shipping_pincode" type="text" inputmode="numeric" pattern="[0-9]{6}"
                 maxlength="6" required autocomplete="postal-code" value="{{ user.shipping_pincode if user else '' }}">
-
+            <label for="payment-method">Payment Method</label>
+            <select id="payment-method" name="payment_method" required style="display:block; width:100%; padding:9px; margin:5px 0 10px;
+           border:1px solid #cbd5e0; border-radius:6px; font:inherit;">
+                <option value="cashfree">Pay Online (Cashfree)</option>
+                <option value="cod">Cash on Delivery (COD)</option>
+            </select>
             <button type="submit" id="pay-button" class="product-button">
                 Pay ₹99
             </button>
@@ -462,9 +467,9 @@
 </div>
 
 <script>
-
     function openPurchaseForm(code, name) {
-        const isLoggedIn = "{{ 'true' if session.get('user_id') else 'false' }}" === "true";
+        const isLoggedIn =
+            "{{ 'true' if session.get('user_id') else 'false' }}" === "true";
 
         if (!isLoggedIn) {
             const nextUrl = new URL(window.location.href);
@@ -472,9 +477,8 @@
 
             window.location.href =
                 "{{ url_for('login') }}" +
-                "?next=" + encodeURIComponent(
-                    nextUrl.pathname + nextUrl.search
-                );
+                "?next=" +
+                encodeURIComponent(nextUrl.pathname + nextUrl.search);
             return;
         }
 
@@ -484,8 +488,9 @@
         document.getElementById("purchase-modal").style.display = "block";
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const buyCode = params.get("buy");
+    function closePurchaseForm() {
+        document.getElementById("purchase-modal").style.display = "none";
+    }
 
     const productNames = {
         "childrens-safety-tag": "Children's Safety Tag",
@@ -494,98 +499,123 @@
         "qr-keychain": "QR Keychain"
     };
 
+    const paymentMethodSelect = document.getElementById("payment-method");
+    const payButton = document.getElementById("pay-button");
+    const purchaseForm = document.getElementById("purchase-form");
+
+    function updatePaymentButton() {
+        payButton.textContent =
+            paymentMethodSelect.value === "cod"
+                ? "Place COD Order – ₹99"
+                : "Pay ₹99";
+    }
+
+    paymentMethodSelect.addEventListener("change", updatePaymentButton);
+
+    // Open the selected product after login.
+    const buyCode = new URLSearchParams(window.location.search).get("buy");
+
     if (buyCode && productNames[buyCode]) {
         openPurchaseForm(buyCode, productNames[buyCode]);
 
-        // Remove the purchase parameter after opening the form
         window.history.replaceState(
             {},
             document.title,
             window.location.pathname
         );
     }
-    function closePurchaseForm() {
-        document.getElementById("purchase-modal").style.display = "none";
-    }
 
-    document.getElementById("purchase-form").addEventListener(
-        "submit",
-        async function (event) {
-            event.preventDefault();
+    purchaseForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
 
-            const button = document.getElementById("pay-button");
-            const errorBox = document.getElementById("payment-error");
+        const button = document.getElementById("pay-button");
+        const errorBox = document.getElementById("payment-error");
+        const paymentMethod = paymentMethodSelect.value;
 
-            button.disabled = true;
-            button.textContent = "Creating payment...";
-            errorBox.textContent = "";
+        button.disabled = true;
+        button.textContent =
+            paymentMethod === "cod"
+                ? "Placing COD order..."
+                : "Creating payment...";
 
-            const formData = new FormData(event.target);
-            const data = Object.fromEntries(formData.entries());
+        errorBox.textContent = "";
 
-            const csrfMeta = document.querySelector(
-                'meta[name="csrf-token"]'
+        const csrfMeta = document.querySelector(
+            'meta[name="csrf-token"]'
+        );
+
+        if (!csrfMeta) {
+            errorBox.textContent =
+                "Security token is missing. Refresh the page.";
+
+            button.disabled = false;
+            updatePaymentButton();
+            return;
+        }
+
+        const formData = new FormData(purchaseForm);
+        const data = Object.fromEntries(formData.entries());
+
+        try {
+            const response = await fetch(
+                "{{ url_for('create_payment_order') }}",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfMeta.content
+                    },
+                    body: JSON.stringify(data)
+                }
             );
 
-            if (!csrfMeta) {
-                errorBox.textContent = "Security token is missing. Refresh the page.";
-                button.disabled = false;
-                button.textContent = "Pay ₹99";
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.error ||
+                    result.message ||
+                    "Unable to create order. Please try again."
+                );
+            }
+
+            // COD: no Cashfree payment session is needed.
+            if (result.payment_method === "cod") {
+                window.location.href =
+                    "/payment-return?order_id=" +
+                    encodeURIComponent(result.order_id);
                 return;
             }
 
-            try {
-                const response = await fetch(
-                    "{{ url_for('create_payment_order') }}",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "X-CSRFToken": csrfMeta.content
-                        },
-                        body: JSON.stringify(data)
-                    }
+            // Online payment: open Cashfree checkout.
+            if (!result.payment_session_id) {
+                throw new Error(
+                    "Cashfree payment session was not received."
                 );
-
-                const result = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(result.error || "Unable to create order.");
-                }
-
-                const cashfree = Cashfree({
-                    mode: "sandbox"
-                });
-
-                await cashfree.checkout({
-                    paymentSessionId: result.payment_session_id,
-                    redirectTarget: "_self"
-                });
-
-            } catch (error) {
-                console.error("Checkout error:", error);
-
-                errorBox.textContent = error.message ||
-                    "Something went wrong. Please try again.";
-
-                button.disabled = false;
-                button.textContent = "Pay ₹99";
             }
+
+            const cashfree = Cashfree({
+                mode: "sandbox"
+            });
+
+            await cashfree.checkout({
+                paymentSessionId: result.payment_session_id,
+                redirectTarget: "_self"
+            });
+
+        } catch (error) {
+            console.error("Checkout error:", error);
+
+            errorBox.textContent =
+                error.message ||
+                "Something went wrong. Please try again.";
+
+            button.disabled = false;
+            updatePaymentButton();
         }
-    );
+    });
 
-    const purchaseProductNames = {
-        "childrens-safety-tag": "Children's Safety Tag",
-        "elderly-wristband": "Elderly Wristband",
-        "luggage-bag-tag": "Luggage & Bag Tag",
-        "qr-keychain": "QR Keychain"
-    };
-    const requestedProductCode = new URLSearchParams(window.location.search).get("buy");
-    const requestedProductName = purchaseProductNames[requestedProductCode];
-
-    if (requestedProductName) {
-        openPurchaseForm(requestedProductCode, requestedProductName);
-    }
+    updatePaymentButton();
 </script>
 
 {% endblock %}

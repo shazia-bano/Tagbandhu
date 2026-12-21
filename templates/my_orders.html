@@ -4,327 +4,327 @@
 
 {% block content %}
 <style>
-.orders-page {
-    max-width: 1050px;
-    margin: 32px auto;
-    padding: 0 18px 40px;
-    color: #243447;
-}
-
-.orders-heading {
-    margin-bottom: 24px;
-}
-
-.orders-heading h1 {
-    font-size: 30px;
-    margin: 0 0 6px;
-    font-weight: 750;
-}
-
-.orders-heading p {
-    margin: 0;
-    color: #687789;
-    font-size: 15px;
-}
-
-.orders-list {
-    display: grid;
-    gap: 20px;
-}
-
-.order-card {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 4px 18px rgba(25, 45, 70, .05);
-}
-
-.order-top {
-    padding: 22px 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 18px;
-}
-
-.product-title {
-    margin: 0 0 15px;
-    font-size: 21px;
-    font-weight: 750;
-}
-
-.order-meta {
-    display: grid;
-    gap: 8px;
-    font-size: 14px;
-    overflow-wrap: anywhere;
-}
-
-.meta-label {
-    display: inline-block;
-    min-width: 88px;
-    color: #66758a;
-    font-weight: 600;
-}
-
-.order-meta strong {
-    color: #25364a;
-}
-
-.order-price {
-    text-align: right;
-    min-width: 130px;
-}
-
-.price {
-    font-size: 25px;
-    font-weight: 800;
-    margin-bottom: 10px;
-}
-
-.status-pill {
-    display: inline-block;
-    padding: 7px 12px;
-    border-radius: 30px;
-    font-size: 12px;
-    font-weight: 750;
-    white-space: nowrap;
-}
-
-.status-paid {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.status-pending {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.status-failed {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.order-divider {
-    height: 1px;
-    background: #edf0f4;
-    margin: 0 24px;
-}
-
-.tracking-section {
-    padding: 22px 24px 24px;
-}
-
-.section-title {
-    font-size: 17px;
-    font-weight: 750;
-    margin: 0 0 22px;
-}
-
-.tracking-steps {
-    display: flex;
-    align-items: flex-start;
-    margin: 0 0 22px;
-}
-
-.tracking-step {
-    flex: 1;
-    min-width: 0;
-    text-align: center;
-    position: relative;
-}
-
-.step-line {
-    position: absolute;
-    height: 3px;
-    background: #e2e8f0;
-    top: 15px;
-    left: calc(-50% + 17px);
-    right: calc(50% + 17px);
-}
-
-.tracking-step.completed .step-line {
-    background: #16a34a;
-}
-
-.step-circle {
-    position: relative;
-    z-index: 1;
-    width: 32px;
-    height: 32px;
-    margin: 0 auto 9px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #edf1f5;
-    color: #64748b;
-    font-size: 13px;
-    font-weight: 800;
-}
-
-.tracking-step.completed .step-circle {
-    background: #16a34a;
-    color: white;
-}
-
-.step-label {
-    display: block;
-    padding: 0 4px;
-    font-size: 12px;
-    line-height: 1.45;
-    color: #778397;
-}
-
-.tracking-step.completed .step-label {
-    color: #166534;
-    font-weight: 700;
-}
-
-.tracking-message {
-    border-radius: 10px;
-    padding: 12px 14px;
-    background: #f8fafc;
-    color: #475569;
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-.tracking-message.pending {
-    background: #fffbeb;
-    color: #92400e;
-}
-
-.tracking-message.success {
-    background: #f0fdf4;
-    color: #166534;
-}
-
-.tracking-message.error {
-    background: #fef2f2;
-    color: #991b1b;
-}
-
-.shipping-section {
-    padding: 20px 24px 24px;
-    background: #fbfcfe;
-}
-
-.shipping-title {
-    margin: 0 0 12px;
-    font-size: 15px;
-    font-weight: 750;
-}
-
-.shipping-details {
-    font-size: 14px;
-    color: #536276;
-    line-height: 1.8;
-    overflow-wrap: anywhere;
-}
-
-.shipping-name {
-    color: #25364a;
-    font-weight: 700;
-}
-
-.empty-orders {
-    text-align: center;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 42px 20px;
-}
-
-.empty-orders h3 {
-    margin: 0 0 8px;
-}
-
-.empty-orders p {
-    color: #687789;
-}
-
-.empty-orders a {
-    display: inline-block;
-    margin-top: 8px;
-    background: #0f766e;
-    color: white;
-    padding: 11px 18px;
-    border-radius: 9px;
-    text-decoration: none;
-    font-weight: 700;
-}
-
-@media (max-width: 600px) {
     .orders-page {
-        margin-top: 22px;
-        padding: 0 12px 28px;
+        max-width: 1050px;
+        margin: 32px auto;
+        padding: 0 18px 40px;
+        color: #243447;
+    }
+
+    .orders-heading {
+        margin-bottom: 24px;
     }
 
     .orders-heading h1 {
-        font-size: 26px;
+        font-size: 30px;
+        margin: 0 0 6px;
+        font-weight: 750;
+    }
+
+    .orders-heading p {
+        margin: 0;
+        color: #687789;
+        font-size: 15px;
+    }
+
+    .orders-list {
+        display: grid;
+        gap: 20px;
+    }
+
+    .order-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 18px rgba(25, 45, 70, .05);
     }
 
     .order-top {
-        padding: 18px 15px;
-        flex-direction: column;
+        padding: 22px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
         gap: 18px;
     }
 
     .product-title {
-        font-size: 19px;
+        margin: 0 0 15px;
+        font-size: 21px;
+        font-weight: 750;
     }
 
-    .order-price {
-        width: 100%;
-        text-align: left;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .price {
-        font-size: 22px;
-        margin: 0;
+    .order-meta {
+        display: grid;
+        gap: 8px;
+        font-size: 14px;
+        overflow-wrap: anywhere;
     }
 
     .meta-label {
-        min-width: 82px;
+        display: inline-block;
+        min-width: 88px;
+        color: #66758a;
+        font-weight: 600;
+    }
+
+    .order-meta strong {
+        color: #25364a;
+    }
+
+    .order-price {
+        text-align: right;
+        min-width: 130px;
+    }
+
+    .price {
+        font-size: 25px;
+        font-weight: 800;
+        margin-bottom: 10px;
+    }
+
+    .status-pill {
+        display: inline-block;
+        padding: 7px 12px;
+        border-radius: 30px;
+        font-size: 12px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .status-paid {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-failed {
+        background: #fee2e2;
+        color: #991b1b;
     }
 
     .order-divider {
-        margin: 0 15px;
+        height: 1px;
+        background: #edf0f4;
+        margin: 0 24px;
     }
 
     .tracking-section {
-        padding: 20px 12px;
+        padding: 22px 24px 24px;
     }
 
-    .shipping-section {
-        padding: 18px 15px 22px;
+    .section-title {
+        font-size: 17px;
+        font-weight: 750;
+        margin: 0 0 22px;
     }
 
-    .step-circle {
-        width: 28px;
-        height: 28px;
-        font-size: 12px;
+    .tracking-steps {
+        display: flex;
+        align-items: flex-start;
+        margin: 0 0 22px;
+    }
+
+    .tracking-step {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        position: relative;
     }
 
     .step-line {
-        top: 13px;
-        left: calc(-50% + 15px);
-        right: calc(50% + 15px);
+        position: absolute;
+        height: 3px;
+        background: #e2e8f0;
+        top: 15px;
+        left: calc(-50% + 17px);
+        right: calc(50% + 17px);
+    }
+
+    .tracking-step.completed .step-line {
+        background: #16a34a;
+    }
+
+    .step-circle {
+        position: relative;
+        z-index: 1;
+        width: 32px;
+        height: 32px;
+        margin: 0 auto 9px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #edf1f5;
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 800;
+    }
+
+    .tracking-step.completed .step-circle {
+        background: #16a34a;
+        color: white;
     }
 
     .step-label {
-        font-size: 10px;
-        padding: 0 2px;
+        display: block;
+        padding: 0 4px;
+        font-size: 12px;
+        line-height: 1.45;
+        color: #778397;
     }
-}
+
+    .tracking-step.completed .step-label {
+        color: #166534;
+        font-weight: 700;
+    }
+
+    .tracking-message {
+        border-radius: 10px;
+        padding: 12px 14px;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .tracking-message.pending {
+        background: #fffbeb;
+        color: #92400e;
+    }
+
+    .tracking-message.success {
+        background: #f0fdf4;
+        color: #166534;
+    }
+
+    .tracking-message.error {
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .shipping-section {
+        padding: 20px 24px 24px;
+        background: #fbfcfe;
+    }
+
+    .shipping-title {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 750;
+    }
+
+    .shipping-details {
+        font-size: 14px;
+        color: #536276;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+    }
+
+    .shipping-name {
+        color: #25364a;
+        font-weight: 700;
+    }
+
+    .empty-orders {
+        text-align: center;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 42px 20px;
+    }
+
+    .empty-orders h3 {
+        margin: 0 0 8px;
+    }
+
+    .empty-orders p {
+        color: #687789;
+    }
+
+    .empty-orders a {
+        display: inline-block;
+        margin-top: 8px;
+        background: #0f766e;
+        color: white;
+        padding: 11px 18px;
+        border-radius: 9px;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    @media (max-width: 600px) {
+        .orders-page {
+            margin-top: 22px;
+            padding: 0 12px 28px;
+        }
+
+        .orders-heading h1 {
+            font-size: 26px;
+        }
+
+        .order-top {
+            padding: 18px 15px;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .product-title {
+            font-size: 19px;
+        }
+
+        .order-price {
+            width: 100%;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .price {
+            font-size: 22px;
+            margin: 0;
+        }
+
+        .meta-label {
+            min-width: 82px;
+        }
+
+        .order-divider {
+            margin: 0 15px;
+        }
+
+        .tracking-section {
+            padding: 20px 12px;
+        }
+
+        .shipping-section {
+            padding: 18px 15px 22px;
+        }
+
+        .step-circle {
+            width: 28px;
+            height: 28px;
+            font-size: 12px;
+        }
+
+        .step-line {
+            top: 13px;
+            left: calc(-50% + 15px);
+            right: calc(50% + 15px);
+        }
+
+        .step-label {
+            font-size: 10px;
+            padding: 0 2px;
+        }
+    }
 </style>
 
 <div class="orders-page">
@@ -340,21 +340,22 @@
         {% for order in orders %}
         {% set status = order.status|upper %}
         {% set paid = status == 'PAID' %}
+        {% set cod = status == 'COD_PENDING' %}
         {% set failed = status in ['FAILED', 'CANCELLED'] %}
         {% set delivery = order.delivery_status or 'ORDER_PLACED' %}
 
         {% set delivery_steps = [
-            ('ORDER_PLACED', 'Order Placed'),
-            ('SHIPPED', 'Shipped'),
-            ('OUT_FOR_DELIVERY', 'Out for Delivery'),
-            ('DELIVERED', 'Delivered')
+        ('ORDER_PLACED', 'Order Placed'),
+        ('SHIPPED', 'Shipped'),
+        ('OUT_FOR_DELIVERY', 'Out for Delivery'),
+        ('DELIVERED', 'Delivered')
         ] %}
 
         {% set stage = {
-            'ORDER_PLACED': 0,
-            'SHIPPED': 1,
-            'OUT_FOR_DELIVERY': 2,
-            'DELIVERED': 3
+        'ORDER_PLACED': 0,
+        'SHIPPED': 1,
+        'OUT_FOR_DELIVERY': 2,
+        'DELIVERED': 3
         }.get(delivery, 0) %}
 
         <article class="order-card">
@@ -377,7 +378,8 @@
                         <div>
                             <span class="meta-label">Order Date</span>
                             <strong>
-                                {{ (order.created_at + timedelta(hours=5, minutes=30)).strftime('%d %b %Y, %I:%M %p') if order.created_at else 'N/A' }}
+                                {{ (order.created_at + timedelta(hours=5, minutes=30)).strftime('%d %b %Y, %I:%M %p') if
+                                order.created_at else 'N/A' }}
                             </strong>
                         </div>
                     </div>
@@ -386,8 +388,9 @@
                 <div class="order-price">
                     <div class="price">₹{{ "%.2f"|format(order.amount|float) }}</div>
 
-                    <span class="status-pill {{ 'status-paid' if paid else ('status-failed' if failed else 'status-pending') }}">
-                        {{ status|replace('_', ' ')|title }}
+                    <span
+                        class="status-pill {{ 'status-paid' if paid else ('status-failed' if failed else ('status-cod' if cod else 'status-pending')) }}">
+                        {{ 'COD — Payment Due' if cod else (status|replace('_', ' ')|title) }}
                     </span>
                 </div>
             </div>
@@ -398,77 +401,118 @@
                 <h3 class="section-title">Delivery Tracking</h3>
 
                 {% if failed %}
-                    <div class="tracking-message error">
-                        Payment was not completed successfully. Please check your payment status.
-                    </div>
 
-                {% elif not paid %}
-                    <div class="tracking-message pending">
-                        <strong>Payment pending</strong><br>
-                        Delivery processing will begin after payment confirmation.
-                    </div>
-
-                {% else %}
-                    <div class="tracking-steps">
-                        {% for step_code, label in delivery_steps %}
-                        {% set completed = loop.index0 <= stage %}
-
-                        <div class="tracking-step {{ 'completed' if completed else '' }}">
-                            {% if not loop.first %}
-                                <div class="step-line"></div>
-                            {% endif %}
-
-                            <div class="step-circle">
-                                {{ '✓' if completed else loop.index }}
-                            </div>
-
-                            <span class="step-label">{{ label }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-
-                    <div class="tracking-message {{ 'success' if delivery == 'DELIVERED' else '' }}">
-                        <strong>Current status:</strong>
-                        {{ delivery|replace('_', ' ')|title }}
-
-                        {% if delivery == 'ORDER_PLACED' %}
-                            — Your order is confirmed and awaiting shipment.
-                        {% elif delivery == 'SHIPPED' %}
-                            — Your order has been shipped.
-                        {% elif delivery == 'OUT_FOR_DELIVERY' %}
-                            — Your order is out for delivery.
-                        {% elif delivery == 'DELIVERED' %}
-                            — Your order has been delivered successfully.
-                        {% endif %}
-                    </div>
-                {% endif %}
-            </section>
-
-            <div class="order-divider"></div>
-
-            <section class="shipping-section">
-                <h3 class="shipping-title">Shipping Address</h3>
-
-                <div class="shipping-details">
-                    <div class="shipping-name">{{ order.customer_name }}</div>
-                    <div>{{ order.shipping_address }}</div>
-                    <div>{{ order.shipping_city }}, {{ order.shipping_state }} - {{ order.shipping_pincode }}</div>
-                    <div>Phone: {{ order.customer_phone }}</div>
+                <div class="tracking-message error">
+                    Payment was not completed successfully. Please check your payment status.
                 </div>
-            </section>
 
-        </article>
-        {% endfor %}
+                {% elif cod %}
 
+                <div class="tracking-message pending">
+                    <strong>Cash on Delivery — Order Confirmed</strong><br>
+                    Your order has been placed successfully. Payment is due when the order is delivered.
+                </div>
+
+                <div class="tracking-steps">
+                    {% for step_code, label in delivery_steps %}
+                    {% set completed = loop.index0 <= stage %} <div
+                        class="tracking-step {{ 'completed' if completed else '' }}">
+                        {% if not loop.first %}
+                        <div class="step-line"></div>
+                        {% endif %}
+
+                        <div class="step-circle">
+                            {{ '✓' if completed else loop.index }}
+                        </div>
+
+                        <span class="step-label">{{ label }}</span>
+                </div>
+                {% endfor %}
+    </div>
+
+    <div class="tracking-message {{ 'success' if delivery == 'DELIVERED' else '' }}">
+        <strong>Delivery status:</strong>
+        {{ delivery|replace('_', ' ')|title }}
+
+        {% if delivery == 'ORDER_PLACED' %}
+        — Your COD order is confirmed and awaiting shipment.
+        {% elif delivery == 'SHIPPED' %}
+        — Your order has been shipped.
+        {% elif delivery == 'OUT_FOR_DELIVERY' %}
+        — Your order is out for delivery.
+        {% elif delivery == 'DELIVERED' %}
+        — Your order has been delivered. Please confirm payment was collected.
+        {% endif %}
+    </div>
+
+    {% elif not paid %}
+
+    <div class="tracking-message pending">
+        <strong>Payment pending</strong><br>
+        Delivery processing will begin after payment confirmation.
     </div>
 
     {% else %}
-    <div class="empty-orders">
-        <h3>No orders yet</h3>
-        <p>Your purchases will appear here after you place an order.</p>
-        <a href="{{ url_for('products') }}">Browse Products</a>
+
+    <div class="tracking-steps">
+        {% for step_code, label in delivery_steps %}
+        {% set completed = loop.index0 <= stage %} <div class="tracking-step {{ 'completed' if completed else '' }}">
+            {% if not loop.first %}
+            <div class="step-line"></div>
+            {% endif %}
+
+            <div class="step-circle">
+                {{ '✓' if completed else loop.index }}
+            </div>
+
+            <span class="step-label">{{ label }}</span>
     </div>
+    {% endfor %}
+</div>
+
+<div class="tracking-message {{ 'success' if delivery == 'DELIVERED' else '' }}">
+    <strong>Current status:</strong>
+    {{ delivery|replace('_', ' ')|title }}
+
+    {% if delivery == 'ORDER_PLACED' %}
+    — Your order is confirmed and awaiting shipment.
+    {% elif delivery == 'SHIPPED' %}
+    — Your order has been shipped.
+    {% elif delivery == 'OUT_FOR_DELIVERY' %}
+    — Your order is out for delivery.
+    {% elif delivery == 'DELIVERED' %}
+    — Your order has been delivered successfully.
     {% endif %}
+</div>
+
+{% endif %}
+</section>
+
+<div class="order-divider"></div>
+
+<section class="shipping-section">
+    <h3 class="shipping-title">Shipping Address</h3>
+
+    <div class="shipping-details">
+        <div class="shipping-name">{{ order.customer_name }}</div>
+        <div>{{ order.shipping_address }}</div>
+        <div>{{ order.shipping_city }}, {{ order.shipping_state }} - {{ order.shipping_pincode }}</div>
+        <div>Phone: {{ order.customer_phone }}</div>
+    </div>
+</section>
+
+</article>
+{% endfor %}
+
+</div>
+
+{% else %}
+<div class="empty-orders">
+    <h3>No orders yet</h3>
+    <p>Your purchases will appear here after you place an order.</p>
+    <a href="{{ url_for('products') }}">Browse Products</a>
+</div>
+{% endif %}
 
 </div>
 {% endblock %}
