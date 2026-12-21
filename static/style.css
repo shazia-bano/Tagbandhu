@@ -6780,3 +6780,205 @@ table {
         color 0.2s ease,
         border-color 0.2s ease;
 }
+
+
+/* ===== LOGIN / REGISTER DARK MODE FIX ===== */
+
+html[data-theme="dark"] body main {
+    background-color: #0b1120;
+}
+
+html[data-theme="dark"] .auth-section {
+    background: #0b1120 !important;
+    background-color: #0b1120 !important;
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .auth-card {
+    background: #172338 !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.25) !important;
+}
+
+html[data-theme="dark"] .auth-card h1,
+html[data-theme="dark"] .auth-card label {
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-description {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-switch {
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-logo {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-logo span {
+    color: #20c997 !important;
+}
+
+html[data-theme="dark"] .auth-card .back-link,
+html[data-theme="dark"] .auth-card .auth-switch a {
+    color: #67e8f9 !important;
+}
+
+html[data-theme="dark"] .auth-card .password-field {
+    background: transparent !important;
+    border-color: #475569 !important;
+}
+
+html[data-theme="dark"] .auth-card .password-toggle {
+    background: transparent !important;
+    color: #e2e8f0 !important;
+}
+
+
+/* ===== ADMIN LOGIN — DARK MODE FIX ===== */
+
+html[data-theme="dark"] .admin-login-page {
+    background: #0b1120 !important;
+    background-color: #0b1120 !important;
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .admin-login-card {
+    background: #172338 !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #334155 !important;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3) !important;
+}
+
+html[data-theme="dark"] .admin-login-card h1 {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .admin-login-subtitle {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .admin-login-field label {
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .admin-login-field input {
+    background: #0f172a !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #475569 !important;
+}
+
+html[data-theme="dark"] .admin-login-field input::placeholder {
+    color: #94a3b8 !important;
+    opacity: 1;
+}
+
+html[data-theme="dark"] .admin-login-field input:focus {
+    border-color: #38bdf8 !important;
+    outline-color: #38bdf8;
+}
+
+html[data-theme="dark"] .admin-login-icon {
+    background: #1e3a50 !important;
+    color: #5eead4 !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .admin-login-footer {
+    color: #cbd5e1 !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .admin-login-button {
+    color: #ffffff !important;
+}
+
+
+/* ===== REGISTER PAGE — COMPLETE DARK MODE ===== */
+
+html[data-theme="dark"] .auth-section {
+    background: #0b1120 !important;
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .auth-card {
+    background: #172338 !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .auth-card h1,
+html[data-theme="dark"] .auth-card label,
+html[data-theme="dark"] .auth-card .consent-label span {
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .auth-card .eyebrow {
+    color: #2dd4bf !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-description {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .auth-card input:not([type="checkbox"]):not([type="radio"]) {
+    background: #0f172a !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #475569 !important;
+}
+
+html[data-theme="dark"] .auth-card input::placeholder {
+    color: #94a3b8 !important;
+    opacity: 1;
+}
+
+html[data-theme="dark"] .auth-card .password-wrapper {
+    background: #0f172a !important;
+    border-color: #475569 !important;
+}
+
+html[data-theme="dark"] .auth-card .toggle-password {
+    background: transparent !important;
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .auth-card .password-rules-hidden,
+html[data-theme="dark"] .auth-card #password-rules {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .auth-card .password-rule {
+    color: #cbd5e1;
+}
+
+html[data-theme="dark"] .auth-card .password-rule.is-valid {
+    color: #4ade80 !important;
+}
+
+html[data-theme="dark"] .auth-card input[type="checkbox"] {
+    accent-color: #20c997;
+}
+
+html[data-theme="dark"] .auth-card .auth-switch {
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-switch a,
+html[data-theme="dark"] .auth-card .back-link {
+    color: #67e8f9 !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-logo {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-logo span {
+    color: #20c997 !important;
+}
+
+html[data-theme="dark"] .auth-card .auth-button {
+    color: #ffffff !important;
+}
