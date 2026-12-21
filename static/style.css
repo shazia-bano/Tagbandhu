@@ -6601,3 +6601,182 @@ html[data-theme="dark"] #password-rules .password-rule.is-valid {
         padding: 18px;
     }
 }
+
+
+/* =====================================
+   TAGBANDHU — GLOBAL DARK MODE FIX
+   Add at the END of style.css
+===================================== */
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --primary: #d9eafd;
+    --secondary: #38bdf8;
+    --accent: #20c997;
+    --background: #0b1120;
+    --text: #e2e8f0;
+    --white: #172338;
+    --card-bg: #172338;
+    --border-color: #334155;
+    --navbar-bg: #111827;
+}
+
+html[data-theme="dark"] body {
+    background: #0b1120 !important;
+    color: #e2e8f0 !important;
+}
+
+/* Common page sections */
+html[data-theme="dark"] main,
+html[data-theme="dark"] section,
+html[data-theme="dark"] article,
+html[data-theme="dark"] .page-container,
+html[data-theme="dark"] .container {
+    color: #e2e8f0;
+}
+
+/* Cards, panels and content boxes */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .form-card,
+html[data-theme="dark"] .auth-card,
+html[data-theme="dark"] .account-card,
+html[data-theme="dark"] .order-card,
+html[data-theme="dark"] .dashboard-card,
+html[data-theme="dark"] .scan-card,
+html[data-theme="dark"] .checkout-card,
+html[data-theme="dark"] .profile-card,
+html[data-theme="dark"] .table-container {
+    background-color: #172338 !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+
+/* Text */
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] h5,
+html[data-theme="dark"] p,
+html[data-theme="dark"] label,
+html[data-theme="dark"] li,
+html[data-theme="dark"] legend,
+html[data-theme="dark"] td,
+html[data-theme="dark"] th {
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] small,
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .text-muted,
+html[data-theme="dark"] .form-text {
+    color: #b8c7d9 !important;
+}
+
+/* Inputs, dropdowns and text areas */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+    color: #94a3b8 !important;
+    opacity: 1;
+}
+
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] select:focus,
+html[data-theme="dark"] textarea:focus {
+    border-color: #38bdf8 !important;
+    outline-color: #38bdf8;
+}
+
+/* Tables */
+html[data-theme="dark"] table {
+    background-color: #172338 !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] th,
+html[data-theme="dark"] td {
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] thead,
+html[data-theme="dark"] thead tr {
+    background-color: #111827 !important;
+}
+
+html[data-theme="dark"] tbody tr {
+    background-color: #172338 !important;
+}
+
+html[data-theme="dark"] tbody tr:nth-child(even) {
+    background-color: #1b2a40 !important;
+}
+
+/* Navigation and footer */
+html[data-theme="dark"] .navbar,
+html[data-theme="dark"] header,
+html[data-theme="dark"] footer {
+    background-color: #111827 !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .navbar a,
+html[data-theme="dark"] header a {
+    color: #c5f6ff !important;
+}
+
+html[data-theme="dark"] a.logo {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] a.logo span {
+    color: #20c997 !important;
+}
+
+/* Flash messages and notices */
+html[data-theme="dark"] .flash-message,
+html[data-theme="dark"] .alert,
+html[data-theme="dark"] .notice,
+html[data-theme="dark"] .message {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #475569 !important;
+}
+
+/* Dropdown options */
+html[data-theme="dark"] option {
+    background-color: #0f172a;
+    color: #f1f5f9;
+}
+
+/* Theme toggle */
+html[data-theme="dark"] #theme-toggle {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border: 1px solid #475569 !important;
+}
+
+/* Smooth theme transition */
+body,
+.navbar,
+footer,
+.card,
+.product-card,
+input,
+select,
+textarea,
+table {
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
