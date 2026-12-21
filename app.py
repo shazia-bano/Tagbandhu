@@ -1075,18 +1075,15 @@ def admin_confirm_cod_payment(order_id):
     if order is None:
         abort(404)
 
-    # Only unpaid COD orders are eligible.
     if order.status != "COD_PENDING":
         flash("This order is not awaiting COD payment.")
         return redirect(url_for("admin_orders"))
 
-    # Delivery must be completed first.
     if order.delivery_status != "DELIVERED":
         flash("Mark the order as delivered before confirming COD payment.")
         return redirect(url_for("admin_orders"))
 
     try:
-        # The order must have a valid tag and customer.
         if order.tag_id is None or order.user_id is None:
             flash(
                 "Tag or customer assignment is missing. "
@@ -1100,7 +1097,6 @@ def admin_confirm_cod_payment(order_id):
             flash("Assigned tag was not found. Please check inventory.")
             return redirect(url_for("admin_orders"))
 
-        # Never assign a tag that belongs to another customer.
         if tag.owner_id is not None and tag.owner_id != order.user_id:
             flash(
                 "This tag belongs to another customer. "
@@ -1108,15 +1104,16 @@ def admin_confirm_cod_payment(order_id):
             )
             return redirect(url_for("admin_orders"))
 
-        # Confirm payment and activate the assigned tag together.
-        now = datetime.now(timezone.utc)
+        # Use UTC for payment; Tag.activated_at is timezone-naive.
+        now_paid = datetime.now(timezone.utc)
+        now_activated = now_paid.replace(tzinfo=None)
 
         tag.owner_id = order.user_id
         tag.is_active = True
-        tag.activated_at = now
+        tag.activated_at = now_activated
 
         order.status = "PAID"
-        order.paid_at = now
+        order.paid_at = now_paid
 
         db.session.commit()
 
@@ -1431,40 +1428,6 @@ def admin_orders():
     orders = TagOrder.query.order_by(TagOrder.created_at.desc()).all()
 
     return render_template("admin_orders.html", orders=orders, timedelta=timedelta)
-
-
-@app.route("/admin/orders/<int:order_id>/confirm-cod-payment", methods=["POST"])
-@admin_required
-def admin_confirm_cod_payment(order_id):
-    order = db.session.get(TagOrder, order_id)
-
-    if order is None:
-        abort(404)
-
-    # Only COD orders can be confirmed here.
-    if order.status != "COD_PENDING":
-        flash("This order is not awaiting COD payment.")
-        return redirect(url_for("admin_orders"))
-
-    # Confirm COD payment only after the money is actually collected.
-    if order.delivery_status != "DELIVERED":
-        flash("Mark the order as delivered before confirming COD payment.")
-        return redirect(url_for("admin_orders"))
-
-    try:
-        order.status = "PAID"
-        order.paid_at = datetime.now(timezone.utc)
-
-        db.session.commit()
-
-        flash(f"COD payment confirmed for order {order.order_id}.")
-
-    except Exception:
-        db.session.rollback()
-        app.logger.exception("Failed to confirm COD payment.")
-        flash("Could not confirm COD payment.")
-
-    return redirect(url_for("admin_orders"))
 
 @app.route("/admin/orders/<int:order_id>/delivery-status", methods=["POST"])
 @admin_required
