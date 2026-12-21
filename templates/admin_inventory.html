@@ -47,6 +47,8 @@
                 <option value="child">Children's Wristband</option>
                 <option value="luggage">Luggage &amp; Bag Tag</option>
                 <option value="qr-keychain">QR Keychain</option>
+                <option value="bike">Bike</option>
+                <option value="car">Car</option>
             </select>
         </div>
 
@@ -194,6 +196,7 @@
                     <tr>
                         <td>#{{ tag.id }}</td>
 
+
                         <td>
                             {% if tag.tag_type == "elderly" %}
                             Elderly Wristband
@@ -203,10 +206,15 @@
                             Luggage &amp; Bag Tag
                             {% elif tag.tag_type == "qr-keychain" %}
                             QR Keychain
+                            {% elif tag.tag_type == "bike" %}
+                            Bike
+                            {% elif tag.tag_type == "car" %}
+                            Car
                             {% else %}
                             {{ tag.tag_type|title }}
                             {% endif %}
                         </td>
+
 
                         <td>
                             {% if tag.owner_id is not none and tag.is_active %}

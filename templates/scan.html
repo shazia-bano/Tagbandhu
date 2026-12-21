@@ -1,6 +1,7 @@
+
 {% extends "base.html" %}
 
-{% block title %}Found a Tagbandhu Item{% endblock %}
+{% block title %}Tagbandhu | QR Scan{% endblock %}
 
 {% block content %}
 <section class="scan-page">
@@ -9,25 +10,59 @@
         <div class="scan-brand">TAGBANDHU</div>
 
         <div class="scan-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-                stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 13L13 20L3 10V3H10L20 13Z" />
                 <circle cx="7.5" cy="7.5" r="1" />
             </svg>
         </div>
 
+        {% if tag.tag_type in ["bike", "car"] %}
+        <p class="scan-eyebrow">VEHICLE IDENTIFICATION</p>
+        <h1>Contact the vehicle owner</h1>
+        <p class="scan-description">
+            Need to report a parking issue or notify the owner about their vehicle?
+            Send them a message below.
+        </p>
+        {% else %}
         <p class="scan-eyebrow">ITEM IDENTIFICATION</p>
         <h1>You've found a tagged item</h1>
         <p class="scan-description">
             Help this item's owner recover it by sending them a message.
         </p>
+        {% endif %}
+
+        <div class="scan-tag-type">
+            <span>Tag type</span>
+            <strong>
+                {% if tag.tag_type == "elderly" %}
+                    Elderly Wristband
+                {% elif tag.tag_type == "child" %}
+                    Children's Wristband
+                {% elif tag.tag_type == "luggage" %}
+                    Bag &amp; Luggage Tag
+                {% elif tag.tag_type == "qr-keychain" %}
+                    QR Keychain
+                {% elif tag.tag_type == "bike" %}
+                    Bike
+                {% elif tag.tag_type == "car" %}
+                    Car
+                {% else %}
+                    Everyday Item Tag
+                {% endif %}
+            </strong>
+        </div>
+
         <div class="scan-location">
+            {% if tag.tag_type in ["bike", "car"] %}
+            <p>Want to share your current location with the owner?</p>
+            {% else %}
             <p>Share your location to help the owner locate the tagged item.</p>
+            {% endif %}
 
             <button type="button" id="share-location">
                 Share my location
             </button>
-
             <p id="location-status" aria-live="polite"></p>
         </div>
 
@@ -68,65 +103,74 @@
                         }
                     },
                     function () {
-                        status.textContent = "Location permission denied or unavailable. Scan is still recorded.";
+                        status.textContent =
+                            "Location permission denied or unavailable. Scan is still recorded.";
                     }
                 );
             });
         </script>
-        <div class="scan-tag-type">
-            <span>Tag type</span>
-            <strong>
-                {% if tag.tag_type == "elderly" %}
-                Elderly Wristband
-                {% elif tag.tag_type == "child" %}
-                Children's Wristband
-                {% elif tag.tag_type == "luggage" %}
-                Bag &amp; Luggage Tag
-                {% else %}
-                Everyday Item Tag
-                {% endif %}
-            </strong>
-        </div>
 
-        <form class="scan-contact-form" action="{{ url_for('send_contact_message', tag_code=tag.tag_code) }}"
-            method="POST">
+        <form class="scan-contact-form"
+              action="{{ url_for('send_contact_message', tag_code=tag.tag_code) }}"
+              method="POST">
 
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+            {% if tag.tag_type in ["bike", "car"] %}
+            <div class="scan-form-group">
+                <label for="parking_issue">Reason for contacting</label>
+                <select id="parking_issue" name="parking_issue" required>
+                    <option value="">Select an issue</option>
+                    <option value="Vehicle blocking my way">Vehicle blocking my way</option>
+                    <option value="Lights left on">Lights left on</option>
+                    <option value="Parking issue">Parking issue</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            {% endif %}
+
             <div class="scan-form-group">
                 <label for="sender_name">Your name</label>
-                <input type="text" id="sender_name" name="sender_name" maxlength="100" autocomplete="name"
-                    placeholder="Enter your name" required>
+                <input type="text" id="sender_name" name="sender_name"
+                       maxlength="100" autocomplete="name"
+                       placeholder="Enter your name" required>
             </div>
 
             <div class="scan-form-group">
                 <label for="sender_email">Your email</label>
-                <input type="email" id="sender_email" name="sender_email" maxlength="120" autocomplete="email"
-                    placeholder="Enter your email address" required>
+                <input type="email" id="sender_email" name="sender_email"
+                       maxlength="120" autocomplete="email"
+                       placeholder="Enter your email address" required>
             </div>
 
             <div class="scan-form-group">
                 <label for="sender_phone">Your mobile number</label>
-                <input type="tel" id="sender_phone" name="sender_phone" pattern="[6-9][0-9]{9}" minlength="10"
-                    maxlength="10" inputmode="numeric" autocomplete="tel-national"
-                    placeholder="Enter 10-digit mobile number" title="Enter a valid 10-digit Indian mobile number"
-                    required>
+                <input type="tel" id="sender_phone" name="sender_phone"
+                       pattern="[6-9][0-9]{9}" minlength="10" maxlength="10"
+                       inputmode="numeric" autocomplete="tel-national"
+                       placeholder="Enter 10-digit mobile number"
+                       title="Enter a valid 10-digit Indian mobile number" required>
             </div>
 
             <div class="scan-form-group">
                 <label for="message">Message to owner</label>
-                <textarea id="message" name="message" maxlength="2000" rows="4" required
-                    placeholder="Tell the owner where you found the item..."></textarea>
+                <textarea id="message" name="message" maxlength="2000"
+                          rows="4" required
+                          placeholder="{% if tag.tag_type in ['bike', 'car'] %}Add details about the parking issue...{% else %}Tell the owner where you found the item...{% endif %}"></textarea>
             </div>
 
             <button class="scan-submit-button" type="submit">
-                Send message to owner
+                {% if tag.tag_type in ["bike", "car"] %}
+                    Send parking message
+                {% else %}
+                    Send message to owner
+                {% endif %}
                 <span aria-hidden="true">→</span>
             </button>
         </form>
 
         <p class="scan-privacy-note">
-            Please share only the information needed to help return the item.
+            Please share only the information needed to contact the owner.
         </p>
     </div>
 

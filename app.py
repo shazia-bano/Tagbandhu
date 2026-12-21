@@ -182,14 +182,15 @@ class TagActivity(db.Model):
 
     tag = db.relationship("Tag", backref=db.backref("activity_history", lazy=True))
 
+
 class TagOrder(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
     tag_id = db.Column(
-    db.Integer,
-    db.ForeignKey("tag.id"),
-    nullable=True,
-   )
+        db.Integer,
+        db.ForeignKey("tag.id"),
+        nullable=True,
+    )
     order_id = db.Column(db.String(45), unique=True, nullable=False)
     product_code = db.Column(db.String(50), nullable=False)
     product_name = db.Column(db.String(100), nullable=False)
@@ -197,9 +198,7 @@ class TagOrder(db.Model):
     amount = db.Column(db.Numeric(10, 2), nullable=False)
     currency = db.Column(db.String(3), default="INR", nullable=False)
     status = db.Column(db.String(20), default="PENDING", nullable=False)
-    delivery_status = db.Column(
-        db.String(30), default="ORDER_PLACED", nullable=False
-    )
+    delivery_status = db.Column(db.String(30), default="ORDER_PLACED", nullable=False)
 
     payment_session_id = db.Column(db.String(1000))
     cf_order_id = db.Column(db.String(50))
@@ -954,8 +953,7 @@ def create_payment_order():
     try:
         if tag_type:
             tag = (
-                Tag.query
-                .filter_by(
+                Tag.query.filter_by(
                     tag_type=tag_type,
                     is_active=False,
                     owner_id=None,
@@ -966,10 +964,15 @@ def create_payment_order():
             )
 
             if not tag:
-                return jsonify({
-                    "success": False,
-                    "message": "This product is currently out of stock.",
-                }), 400
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "This product is currently out of stock.",
+                        }
+                    ),
+                    400,
+                )
                 # Match product to the correct inventory tag type
         product_tag_types = {
             "childrens-safety-tag": "child",
@@ -981,10 +984,15 @@ def create_payment_order():
         tag_type = product_tag_types.get(product_code)
 
         if not tag_type:
-            return jsonify({
-                "success": False,
-                "message": "Invalid product selected.",
-            }), 400
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "Invalid product selected.",
+                    }
+                ),
+                400,
+            )
 
         # Find an available tag of the matching type
         tag = db.session.scalar(
@@ -998,11 +1006,16 @@ def create_payment_order():
         )
 
         if tag is None:
-            return jsonify({
-                "success": False,
-                "message": "This product is currently out of stock.",
-            }), 409
-        
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "This product is currently out of stock.",
+                    }
+                ),
+                409,
+            )
+
         new_order = TagOrder(
             order_id=order_id,
             user_id=session.get("user_id"),
@@ -1030,8 +1043,7 @@ def create_payment_order():
 
         order_meta = OrderMeta(
             return_url=(
-                request.host_url.rstrip("/")
-                + "/payment-return?order_id={order_id}"
+                request.host_url.rstrip("/") + "/payment-return?order_id={order_id}"
             )
         )
 
@@ -1054,19 +1066,29 @@ def create_payment_order():
         db.session.add(new_order)
         db.session.commit()
 
-        return jsonify({
-            "success": True,
-            "order_id": order_id,
-            "payment_session_id": payment_data.payment_session_id,
-        }), 200
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "order_id": order_id,
+                    "payment_session_id": payment_data.payment_session_id,
+                }
+            ),
+            200,
+        )
 
     except Exception:
         db.session.rollback()
         app.logger.exception("Order creation failed.")
-        return jsonify({
-            "success": False,
-            "message": "Unable to create order. Please try again.",
-        }), 500
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Unable to create order. Please try again.",
+                }
+            ),
+            500,
+        )
 
     except Exception:
         db.session.rollback()
@@ -1086,6 +1108,7 @@ def create_payment_order():
             500,
         )
 
+
 @app.route("/payment-return", methods=["GET"])
 def payment_return():
     order_id = request.args.get("order_id", "").strip()
@@ -1094,9 +1117,7 @@ def payment_return():
         flash("Payment order ID is missing.")
         return redirect(url_for("products"))
 
-    order = db.session.scalar(
-        db.select(TagOrder).filter_by(order_id=order_id)
-    )
+    order = db.session.scalar(db.select(TagOrder).filter_by(order_id=order_id))
 
     if order is None:
         flash("Order not found.")
@@ -1127,24 +1148,24 @@ def payment_return():
                 tag = None
 
                 if order.tag_id is not None:
-                  tag = db.session.get(Tag, order.tag_id)
+                    tag = db.session.get(Tag, order.tag_id)
 
                 if tag is None:
-                  app.logger.error(
-                    "No tag assigned to paid order %s",
-                    order.order_id,
-                )
-                  flash("Payment received, but tag assignment needs support.")
-                  return redirect(url_for("my_orders"))
+                    app.logger.error(
+                        "No tag assigned to paid order %s",
+                        order.order_id,
+                    )
+                    flash("Payment received, but tag assignment needs support.")
+                    return redirect(url_for("my_orders"))
 
                 if tag.owner_id is not None and tag.owner_id != order.user_id:
-                  app.logger.error(
-                     "Tag assignment conflict for order %s",
-                     order.order_id,
-               )
-                  flash("Payment received, but tag assignment needs support.")
-                  return redirect(url_for("my_orders"))
- 
+                    app.logger.error(
+                        "Tag assignment conflict for order %s",
+                        order.order_id,
+                    )
+                    flash("Payment received, but tag assignment needs support.")
+                    return redirect(url_for("my_orders"))
+
                 tag.owner_id = order.user_id
                 tag.is_active = True
                 tag.activated_at = datetime.now(timezone.utc)
@@ -1190,6 +1211,7 @@ def payment_return():
         return redirect(url_for("my_orders"))
 
     return redirect(url_for("login", next="/my-orders"))
+
 
 @app.route("/scan/<tag_code>")
 def scan_tag(tag_code):
@@ -1356,6 +1378,27 @@ def send_contact_message(tag_code):
     sender_phone = request.form.get("sender_phone", "").strip()
     sender_email = request.form.get("sender_email", "").strip().lower()
     message = request.form.get("message", "").strip()
+    parking_issue = request.form.get("parking_issue", "").strip()
+
+    allowed_parking_issues = {
+        "Vehicle blocking my way",
+        "Lights left on",
+        "Parking issue",
+        "Other",
+    }
+
+    is_vehicle = tag.tag_type in {"bike", "car"}
+
+    if is_vehicle:
+        if parking_issue not in allowed_parking_issues:
+            flash("Please select a valid parking issue.")
+            return redirect(url_for("scan_tag", tag_code=tag_code))
+
+        if not message:
+            flash("Please add details about the parking issue.")
+            return redirect(url_for("scan_tag", tag_code=tag_code))
+    else:
+        parking_issue = ""
 
     # Check required fields
     if not sender_name or not sender_email or not sender_phone or not message:
@@ -1371,7 +1414,8 @@ def send_contact_message(tag_code):
     if len(sender_name) > 100 or len(sender_email) > 120 or len(message) > 2000:
         flash("Please keep your details and message within the allowed limits.")
         return redirect(url_for("scan_tag", tag_code=tag_code))
-
+    if is_vehicle:
+        message = f"Vehicle issue: {parking_issue}\n\nDetails: {message}"
     contact_message = ContactMessage(
         tag_id=tag.id,
         sender_name=sender_name,
@@ -1680,6 +1724,8 @@ def generate_inventory_tags():
         "elderly",
         "luggage",
         "qr-keychain",
+        "bike",
+        "car",
     }
 
     if tag_type not in allowed_types:
@@ -1709,6 +1755,7 @@ def generate_inventory_tags():
 
     flash(f"{quantity} {tag_type} tags generated successfully.")
     return redirect(url_for("admin_inventory"))
+
 
 @app.route("/admin/export-tags")
 @admin_required
@@ -2441,10 +2488,7 @@ with app.app_context():
     inspector = inspect(db.engine)
 
     # Add delivery_status column to existing orders
-    order_columns = {
-        column["name"]
-        for column in inspector.get_columns("tag_order")
-    }
+    order_columns = {column["name"] for column in inspector.get_columns("tag_order")}
 
     if "delivery_status" not in order_columns:
         with db.engine.begin() as connection:
@@ -2458,8 +2502,7 @@ with app.app_context():
 
     # Refresh order columns after migration
     order_columns = {
-        column["name"]
-        for column in inspect(db.engine).get_columns("tag_order")
+        column["name"] for column in inspect(db.engine).get_columns("tag_order")
     }
 
     # Add tag_id column to existing orders
@@ -2468,16 +2511,13 @@ with app.app_context():
             connection.execute(
                 text(
                     'ALTER TABLE "tag_order" '
-                    'ADD COLUMN tag_id INTEGER '
+                    "ADD COLUMN tag_id INTEGER "
                     'REFERENCES "tag"(id)'
                 )
             )
 
     # Add shipping columns to existing users
-    user_columns = {
-        column["name"]
-        for column in inspect(db.engine).get_columns("user")
-    }
+    user_columns = {column["name"] for column in inspect(db.engine).get_columns("user")}
 
     new_columns = {
         "shipping_address": "TEXT",
@@ -2496,11 +2536,13 @@ with app.app_context():
                     )
                 )
 
+
 @app.route("/verify-email-preview")
 def verify_email_preview():
     return render_template(
         "verify_email.html", email="preview@example.com", preview=True
     )
+
 
 if __name__ == "__main__":
     app.run(
